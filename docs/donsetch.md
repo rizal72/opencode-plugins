@@ -1,19 +1,23 @@
 # DonSeTch — the record
 
-The escape hatch for pages that refuse an agent, and since 2026-11-16 the only page reader an agent has: 403s,
+The escape hatch for pages that refuse an agent, and the reader `CORE.md` names for every page: 403s,
 Cloudflare walls, JS-only shells, and the route for the agent's own research, which never runs as the owner.
 Its **CLI** is the path for the agent; the MCP server is not registered, and the binary is kept current by
 **`oc-donsetch`**, our plugin, which checks the binary's update once a day.
 
 ## How it got here
 
-Three states, three days. **2026-10-17**: mounted as an MCP server of the global config, with a
+Four states. **2026-10-17**: mounted as an MCP server of the global config, with a
 `launchd` agent for the daily update. **2026-10-18**: that agent cost more than the tool deserved — a
 plist, logs in `/tmp`, a `launchctl bootout` in the undo — so everything moved into a plugin that
 registered the server at runtime and checked the update on the prompt hook. **2026-10-21**: the
 always-connected server was weighed — about 931 tokens in every first prompt, and a cache miss every
 time it was switched — so the registration moved to the config and then out of it. The CLI is the path;
 the plugin keeps the binary current.
+
+**2026-11-28**: the `webfetch` deny went. It did remove the tool from the catalogue, but Code Mode advertises
+an HTTP `fetch` of its own and the deny refused that one only at call time, so every new session paid a
+refused call before reaching donsetch; the choice is the rule's now.
 
 ## What it is
 
@@ -110,11 +114,11 @@ is read again — a cost one fetch does not earn. Uncommenting the entry brings 
 file is watched, so the running session picks the change up without a reload and without a restart, and
 its tools arrive on the next step. The owner's `/mcps` panel does the same.
 
-**The CLI is now the only page reader.** `webfetch` is denied in the global `permissions` of `opencode.jsonc`
-(2026-11-16), so no agent and no child session reaches it: a deny removes the tool from the catalogue, where
-a line in `CORE.md` would only ask. Measured the same day, `status.deepseek.com`: `webfetch` returned 19
-characters, `donsetch fetch` 680 with the real uptime figures, and on a docs page 15.8 KB paged by `offset`
-against 178 KB handed over whole.
+**The reader for anything that matters.** Measured 2026-11-16, `status.deepseek.com`: `webfetch` returned 19
+characters, `donsetch fetch` 680 with the real uptime figures; on a docs page 15.8 KB paged by `offset`
+against 178 KB handed over whole. A page that needs JavaScript comes back a shell and says nothing, and a
+wall comes back as content, so `CORE.md`, *Seeing a page*, sends every page to donsetch, a login to `browse`,
+and never to `curl` or `wget`.
 
 Measured 2026-10-21: the first prompt of a clean session carries **4,084 characters less** with the
 server off than with it on, about 931 tokens at the gateway's ratio. The four tool signatures and the
