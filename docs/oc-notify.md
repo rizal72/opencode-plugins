@@ -7,7 +7,7 @@ A notification on the phone when a turn ends while you are not at the Mac, so a 
 mobile can be abandoned and picked up when it is over. The Apple Watch shows it as a mirrored
 notification, with the phone's screen off and no watch app.
 
-## The channel: ntfy, not web push
+## The channel today: ntfy
 
 iOS delivers a web push only to a site installed in the home screen — a service worker, a VAPID pair and a
 user gesture for the permission — and `new Notification()` has no supported path in Safari or in a webview.
@@ -17,6 +17,38 @@ only route to the lock screen, and ntfy.sh is that relay here.
 
 A self-hosted ntfy needs `upstream-base-url: https://ntfy.sh` to reach iOS at all; without it the app polls
 and the notification arrives hours late. That is the whole reason a self-hosted instance looks broken.
+
+## The native path, and when it takes over
+
+The server can notify a phone itself: a phone registers with it and carries a default level, a session may
+override that level, and the server sends on a finished turn, on a permission request and on a form, then
+clears the notification when the session is read. A plugin joins at `ctx.experimental.push.hook("send")`,
+which runs before the send: it may rewrite the title, the body and `attention`, or set `skip`.
+
+That path is not the channel here yet, and the missing half is the phone app, not the server: the app's
+notification screen asks for a companion plugin and manages alerts per session, and until the app registers a
+device a native send has no destination. The state is readable rather than guessed: a `GET` on
+`/api/experimental/push` lists the registered phones, so a device listed means native, an empty list means
+ntfy. That is the one check to make when a new app build arrives.
+
+The change, file by file, when the check passes:
+
+- `index.ts`: the `experimental.idle` hook and the ntfy `fetch` go; a `push` send hook reads the config and
+  sets `skip`. The sent-map, the quiet window, the prompt hook, `session.get` and the child and background
+  checks go with them, because the server already sends once per finished turn and never for a child.
+- `rpc.ts`: the snapshot and the set input keep `mode`, `awayAfter` and `broken`; `topic` and `includeTitle`
+  go.
+- `gui.tsx`: the page keeps the mode menu and the minutes field; the topic input and the title switch go.
+- Config: the same file, minus `topic`, `server` and `includeTitle`. An old file that still carries them is
+  read for the keys that remain.
+- Device: one `PATCH /api/experimental/push/device/<id>` with `settings.default: "all"`. With `attention` the
+  server drops a finished turn before the hook sees it; per-session bells stay untouched and remain the way
+  to mute one session.
+- `README.md` and this doc: the channel section follows the new transport; this section stays as the reason.
+
+What the switch buys: no external relay, permission and form alerts the plugin never sent, and the same Apple
+Watch mirroring. What it costs: the text is the server's, a plain `Finished` or `Failed`, where the ntfy body
+named the agent and the time.
 
 ## The trigger
 
