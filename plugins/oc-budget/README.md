@@ -1,13 +1,15 @@
 # oc-budget
 
-How much credit is left on the account behind the model you are using: a percentage for the Go subscription,
-a dollar balance for the Console's credits, DeepSeek or OpenRouter. It appears in the sidebar, in the footer,
-in the desktop app's session header, and as `/budget` in the terminal.
+How much credit is left on the account behind the model you are using: a percentage for a subscription's
+quota, a dollar balance for the Console's credits, DeepSeek or OpenRouter. It appears in the sidebar, in the
+footer, in the desktop app's session header, and as `/budget` in the terminal.
 
-It reads four wallets, and only the ones you have connected: **OpenCode Go** (the subscription's windows),
-**OC credits** (the Console's prepaid balance), **DeepSeek** and **OpenRouter**. No configuration file of its
-own, no token stored by the plugin: the credentials are OpenCode's, the ones you already put there with
-`opencode auth login`.
+It reads five wallets, and only the ones you have connected: **OpenCode Go** (the subscription's windows),
+**Claude** (the Claude subscription's 5 hour and weekly quota), **OpenCode** (the Console's prepaid
+balance), **DeepSeek** and **OpenRouter**. No configuration file of its own, no token stored or read by the
+plugin: for four of the wallets the credentials are OpenCode's, the ones you already put there with
+`opencode auth login`, and the Claude quota is read by running the official `claude` CLI, which loads the
+account itself.
 
 ## Install
 
@@ -31,6 +33,15 @@ opencode auth login deepseek
 opencode auth login openrouter
 ```
 
+The Claude wallet is different: it exists while the **Claude Agent** provider is connected, which uses Claude
+Code's own login (`claude auth login`), and the numbers come from that official `claude` CLI. The provider's
+`settings.configDir` (one directory, or a list whose first entry is read) is handed to the CLI as
+`CLAUDE_CONFIG_DIR`, so a dedicated login is read instead of the default one; a login that resolves to the
+default directory is left without the variable. With several accounts, only the first is shown. A provider
+that sets its own `apiKey`, `authToken` or `baseURL` is not the subscription and carries no Claude wallet.
+The CLI must be **2.1.325 or newer**: older or unreadable, the wallet shows a one-line error and the CLI is
+never asked for usage.
+
 Nothing else to configure. A wallet you never connected is simply not drawn.
 
 ## Update
@@ -50,18 +61,31 @@ count appears in a pill above the composer, with the update one click away.
 | wallet | what it is | connected with | colour |
 |---|---|---|---|
 | `GO nn%` | the Go subscription, with one bar per window | a Go key, or the Console account | green under 90 on all three, yellow when any is at 90, red when any is spent |
+| `CL nn%` | the Claude subscription, with a bar for its 5 hour and weekly windows | Claude Agent connected, and the `claude` CLI signed in | green under 90 on both, yellow when either is at 90, red when either is spent |
 | `OC $x.xx` | the Console's prepaid credits | the Console account | green above $5, yellow at or below, red at 0 |
 | `DS $x.xx` | the native DeepSeek balance | a DeepSeek key | green above $2, yellow at or below, red at 0 |
 | `OR $x.xx` | OpenRouter credits | an OpenRouter key | green above $5, yellow at or below, red at 0 |
 
 Go prints a bar for each of its three windows, with the reset on the next line under it (`5h ████████████████████
-2%` and its countdown below), and, when more than one Console account is connected, the workspace it is
-reading, by name. The colour is the window that stops the subscription first: green while all three are under
+2%` and its countdown below). The colour is the window that stops the subscription first: green while all
+three are under
 90, yellow once any is at 90, red once any is spent. The **figure** stays the month, because the three
 percentages are shares of three different limits (the 5 hour window is 20% of the monthly limit, the week
 50%), so a 5 hour window at 62% is a month at 12%; the hover hint names the window that is sounding. In a
 header too narrow for the label only the mark is drawn, and the hover hint then carries the figure as well, so
 the number is never lost to the width.
+
+Claude has two windows and no month: the same bars (`5h`, `wk`), each reset under its own bar. The **figure**
+is the week, the longest window there is, and the colour is still the window that stops the subscription
+first: a spent 5 hour window paints it red while the week reads 12%. The header figure prints `CL nn%` with
+a ring filled to the week, on the terminal's own colour rule. A `claude-agent` account without a CLI, or a
+CLI signed out, shows the wallet's line with a short reason instead of numbers.
+
+The figures refresh every five minutes; Claude's own reading is reused for one minute, keyed on the config
+directory, so a model switch that forces a re-read still does not spawn the CLI twice in a row and a
+credential switch reads the new account. A new login in the same directory is picked up after that minute.
+The version check, the cache, the read in flight and the safety latch are shared by every project in the
+server process.
 
 Reaching any of the three limits stops the subscription's requests, unless the Console's **Extra Usage**
 toggle is on (off by default on Go and Go Plus), in which case they continue on the prepaid balance. The
@@ -70,6 +94,14 @@ credits keep their own line.
 
 Each surface decides that from the model *it* is showing, because the terminal and the window have separate
 model pickers on purpose. They agree on everything else.
+
+## Collapsing the sidebar block
+
+In the terminal, clicking the block's heading (**Budget**) collapses it, and clicking again opens it; the
+arrow turns from `▼` to `▶`. The closed state is saved with the plugin's own durable storage, so it survives
+a reload and a restart. Collapsed, the heading row keeps the paying wallet's figure, its colour and its peak
+marker, plus `stale 12m` when the last reading is old and `failed` when the last read failed: the body is
+gone, but those two cannot be. The desktop has no collapse; its popover opens and closes whole.
 
 ## When something is missing, or wrong
 
@@ -92,14 +124,20 @@ direction.
 
 The snapshot is a list of wallets, and both surfaces draw whatever it carries. A new wallet is one
 resolver in the server half (`index.ts`: where to read it, which integration holds the key), one entry in the
-threshold table and one name in the paying-wallet rule (`budget.ts`). Fork the repository, add those three,
-and the surfaces follow without being touched.
+threshold table and one name in the paying-wallet rule (`budget.ts`). Fork the repository and add those three; a wallet with a layout of its own, as Go and Claude have, also
+needs a branch in each surface.
 
 ## Limits
 
-- The four wallets are the four implemented. A provider outside them is not shown, and its model's row is the
-  model's name without a figure. The plugin never guesses a balance.
+- The wallets above are the ones implemented. A provider outside them is not shown, and its model's row is
+  the model's name without a figure. The plugin never guesses a balance.
+- Claude's numbers are the text the `claude` CLI prints for `/usage`, which is not a contract: a wording the
+  parser does not recognise shows an error line on that wallet, never a wrong number. If the CLI ever
+  answers with a model turn instead of the local command, the plugin reports it and stops running the CLI
+  for the rest of the server process.
 - OpenCode Go's numbers come from the Console when it is connected and from the public usage endpoint
   otherwise; the two round differently by a percent, and the public one rounds down.
-- Every figure is read from the provider's own endpoint, so a change on their side arrives as a fault on that
+- Every figure is read from the provider's own source, so a change on their side arrives as a fault on that
   line, not as silence.
+- The Claude reader was tested on macOS only; Windows is untested. On Windows the native `claude.exe` is
+  looked up, and the npm `.cmd` shim is not supported.

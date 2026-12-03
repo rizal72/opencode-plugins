@@ -61,7 +61,6 @@ const FALLBACK_YELLOW = "#d29922"
 const FALLBACK_RED = "#f85149"
 const FALLBACK_DIM = "#8b949e"
 const FALLBACK_TEXT = "#c9d1d9"
-const FALLBACK_ACCENT = "#79c0ff"
 
 /** md-speedometer, the budget slot's mark; mdi trending-up, the peak marker. Carried in
  *  the text rather than the row's icon so the widget reads the same wherever it lands. */
@@ -113,8 +112,6 @@ export default Plugin.define({
 		const DIM = themeColour(["text", "muted"], ["text", "faint"]) ?? FALLBACK_DIM
 		/** The heading reads as ordinary text, not as a muted aside. */
 		const TEXT = themeColour(["text", "base"]) ?? FALLBACK_TEXT
-		/** The one accent for a *value* rather than a state: the workspace name, the blue oc-git gives the branch. */
-		const ACCENT = themeColour(["syntax", "function"], ["syntax", "variable"], ["text", "base"]) ?? FALLBACK_ACCENT
 
 		const rpc = context.client.rpc(Budget)
 		const [snapshot, setSnapshot] = createRoot(() => createSignal<BudgetSnapshot | null>(null))
@@ -164,6 +161,13 @@ export default Plugin.define({
 
 		const model = () => context.ui.model.current() as ModelRef | undefined
 
+		/** The sidebar's collapsed flag: durable state, so it survives a reload and a TUI restart. */
+		const [view, setView] = context.storage.store("oc-budget.sidebar", { initial: { collapsed: false } })
+		const toggleSidebar = () =>
+			void setView((draft: { collapsed: boolean }) => {
+				draft.collapsed = !draft.collapsed
+			})
+
 		/** Green, yellow from the alert threshold, red at the wall — the rule is the doc's, The four wallets. */
 		const goColor = (percent: number | null): string => {
 			if (percent === null) return DIM
@@ -177,8 +181,64 @@ export default Plugin.define({
 			return value <= warn ? YELLOW : GREEN
 		}
 
+		/** Two missed polls and the numbers are history: the age when they are, empty when they are not.
+		 *  The tick makes that appear without a new reading. */
+		const [tick, setTick] = createRoot(() => createSignal(0))
+		const ticker = setInterval(() => setTick((count) => count + 1), 60_000)
+		const staleAge = (): string => {
+			tick()
+			const at = snapshot()?.at
+			return typeof at === "number" && Date.now() - at > 2 * REFRESH_MS ? ageText(Date.now() - at) : ""
+		}
+
 		/** The console's figure: spendable credit, which is the balance unless it went under. */
 		const zenCredit = (zen: BudgetSnapshot["zen"]) => zen?.available ?? zen?.balance
+
+		/** One window, in the shapes both surfaces print: label, bar, percent, and the reset under the
+		 *  bar's own edge. `now` stands for a window that just turned; Claude passes false, because its
+		 *  missing date is not that. */
+		const windowRows = (
+			out: any[],
+			key: GoWindowKey,
+			window: UsageWindow | undefined,
+			nowFallback = true,
+		) => {
+			const percent = windowPercent(window)
+			const reset = countdown(window?.resetsAt) || (nowFallback && window ? "now" : "")
+			out.push(
+				<box flexDirection="row">
+					<text fg={DIM}>{WINDOW_LABEL[key]} </text>
+					<text fg={goColor(percent)}>
+						{percent === null ? "—" : `${bar(percent, SIDEBAR_BARS)} ${percentText(percent)}`}
+					</text>
+				</box>,
+			)
+			if (reset) {
+				out.push(
+					<box flexDirection="row" paddingLeft={3}>
+						<text fg={DIM}>↻ {reset}</text>
+					</box>,
+				)
+			}
+		}
+
+		/** Claude's subscription quota: two windows in GO's shapes, and nothing printed for a reset the
+		 *  answer does not carry. Silent when the wallet is absent. */
+		const claudeRows = (out: any[]) => {
+			const cl = snapshot()?.cl
+			if (!cl) return
+			if (cl.error) {
+				out.push(<text fg={DIM}>Claude —</text>)
+				out.push(<text fg={DIM}>{cl.error}</text>)
+				out.push(<text fg={DIM}>{"─".repeat(28)}</text>)
+				return
+			}
+			const binding = bindingWindow(cl)
+			out.push(<text fg={goColor(binding?.percent ?? null)}>Claude</text>)
+			windowRows(out, "rolling", cl.rolling, false)
+			windowRows(out, "weekly", cl.weekly, false)
+			out.push(<text fg={DIM}>{"─".repeat(28)}</text>)
+		}
 
 		// ---------------------------------------------------------------------------
 		// Rows
@@ -187,17 +247,17 @@ export default Plugin.define({
 		const Sidebar = () => {
 			// A memo, not the body: the body runs once — the doc, Gotchas.
 			const rows = createMemo(() => {
+				const out: any[] = []
+				// Collapsed, the block is its heading alone: nothing under it is built.
+				if (view.collapsed) return out
 				const snap = snapshot()
 				// The tariff's own window: it marks GO and DS whoever is paying — the doc, Peak marker.
 				const atPeak = isDeepseekPeak(clock()) ? PEAK_GLYPH : ""
-				const out: any[] = []
+				const stale = staleAge()
 
 				if (!ready()) out.push(<text fg={DIM}>reading…</text>)
-				// Two missed polls and these numbers are history, so they say so.
-				const readAt = snap?.at
-				if (typeof readAt === "number" && Date.now() - readAt > 2 * REFRESH_MS) {
-					out.push(<text fg={YELLOW}>stale {ageText(Date.now() - readAt)}</text>)
-				}
+				// These numbers are history, so they say so.
+				if (stale) out.push(<text fg={YELLOW}>stale {stale}</text>)
 				if (ready() && !snap) out.push(<text fg={RED}>budget —</text>)
 				if (failure()) out.push(<text fg={DIM}>{failure()}</text>)
 				// A title with nothing under it is a promise — the doc, No provider connected.
@@ -214,45 +274,9 @@ export default Plugin.define({
 							{atPeak ? <text fg={RED}> {PEAK_GLYPH}</text> : null}
 						</box>,
 					)
-					// Label, bar, percent, and the reset under the bar's own edge. The widths, the padding and
-					// why they are those numbers are the doc's, The sidebar.
-					const windowRow = (key: GoWindowKey, window: UsageWindow | undefined, gap: boolean) => {
-						const percent = windowPercent(window)
-						// No date is not no answer: the window just turned, which is what `now` says.
-						const reset = countdown(window?.resetsAt) || (window ? "now" : "")
-						out.push(
-							<box flexDirection="row">
-								<text fg={DIM}>{WINDOW_LABEL[key]} </text>
-								<text fg={goColor(percent)}>
-									{percent === null ? "—" : `${bar(percent, SIDEBAR_BARS)} ${percentText(percent)}`}
-								</text>
-							</box>,
-						)
-						if (reset) {
-							out.push(
-								// Under its own bar, left-aligned: the label's two cells and its space. The arrow
-								// leads, because everything here is left-aligned — the doc, Desktop half.
-								<box flexDirection="row" paddingLeft={3}>
-									<text fg={DIM}>↻ {reset}</text>
-								</box>,
-							)
-							// A blank row only after the last window: it is what separates the block from the
-							// workspace, while the other two resets sit against the window that follows.
-							if (gap) out.push(<box height={1} flexShrink={0} />)
-						}
-					}
-					windowRow("rolling", snap.go.rolling, false)
-					windowRow("weekly", snap.go.weekly, false)
-					windowRow("monthly", snap.go.monthly, true)
-					// The name only when the account has more than one connection — the doc, The sidebar.
-					if (snap.zen?.org && (snap.zen.peers ?? 0) > 1) {
-						out.push(
-							<box flexDirection="row">
-								<text fg={DIM}>workspace: </text>
-								<text fg={ACCENT}>{snap.zen.org}</text>
-							</box>,
-						)
-					}
+					windowRows(out, "rolling", snap.go.rolling)
+					windowRows(out, "weekly", snap.go.weekly)
+					windowRows(out, "monthly", snap.go.monthly)
 					// The rule that closes the block: a window row's width, so it underlines the bars — the doc,
 					// The sidebar.
 					out.push(<text fg={DIM}>{"─".repeat(28)}</text>)
@@ -260,6 +284,8 @@ export default Plugin.define({
 					out.push(<text fg={DIM}>GO —</text>)
 					out.push(<text fg={DIM}>{snap.go.error}</text>)
 				}
+
+				claudeRows(out)
 
 				// The name column is as wide as the longest name actually drawn, so figures line up without
 				// assuming the panel's width.
@@ -311,19 +337,43 @@ export default Plugin.define({
 
 			return (
 				<box flexDirection="column">
-					<text fg={TEXT}>
-						<span style={{ fg: DIM }}>{BUDGET_GLYPH} </span>
-						<b>Budget</b>
-					</text>
-					{rows()}
+					<box flexDirection="row" flexShrink={0} onMouseDown={toggleSidebar}>
+						<text fg={TEXT} wrapMode="none">
+							{view.collapsed ? "▶ " : "▼ "}
+							<span style={{ fg: DIM }}>{BUDGET_GLYPH} </span>
+							<b>Budget</b>
+						</text>
+						<Show when={view.collapsed}>
+							<Collapsed />
+						</Show>
+					</box>
+					<Show when={!view.collapsed}>{rows()}</Show>
 				</box>
 			)
 		}
 
-		/** Appended to the footer: that row is OpenCode's own and keeps the folder, the spinner and the esc
-		 *  hint — the doc, The footer. */
-		const Footer = () => {
-			const budget = createMemo(() => {
+		/** Collapsed, the row keeps what the footer figures and nothing else, plus the smallest word for a
+		 *  reading that is old or failed: the body of the block is gone, and those two cannot be. */
+		const Collapsed = () => (
+			<box flexDirection="row">
+				<Show when={figure()}>
+					{(value: any) => (
+						<box flexDirection="row" paddingLeft={2}>
+							<text fg={value().color} wrapMode="none">{value().body}</text>
+							<Show when={value().marker}>{(marker: any) => <text fg={RED} wrapMode="none"> {marker()}</text>}</Show>
+						</box>
+					)}
+				</Show>
+				<Show when={staleAge()}>{(age: any) => <text fg={YELLOW} wrapMode="none"> stale {age()}</text>}</Show>
+				<Show when={failure()}>
+					<text fg={DIM} wrapMode="none"> failed</text>
+				</Show>
+			</box>
+		)
+
+		/** The paying wallet as both the footer and a collapsed sidebar word it, so the two cannot drift. */
+		const figure = createRoot(() =>
+			createMemo(() => {
 				const snap = snapshot()
 				const wallet = payingWallet(model())
 				if (wallet === "none") return undefined
@@ -336,6 +386,15 @@ export default Plugin.define({
 						color: goColor(bindingWindow(snap?.go)?.percent ?? null),
 						body: percent === null ? "GO —" : `GO ${Math.round(percent)}%`,
 						marker: peakDoubles(model(), wallet, clock()) ? PEAK_GLYPH : "",
+					}
+				}
+				if (wallet === "cl") {
+					// The week is the number, as the month is GO's; the colour is the window that binds.
+					const percent = windowPercent(snap?.cl?.weekly)
+					return {
+						color: goColor(bindingWindow(snap?.cl)?.percent ?? null),
+						body: percent === null || snap?.cl?.error ? "CL —" : `CL ${Math.round(percent)}%`,
+						marker: "",
 					}
 				}
 				if (wallet === "zen") {
@@ -357,11 +416,15 @@ export default Plugin.define({
 					body: `OR ${snap?.or?.error ? "—" : usd(snap?.or?.balance)}`,
 					marker: "",
 				}
-			})
+			}),
+		)
 
+		/** Appended to the footer: that row is OpenCode's own and keeps the folder, the spinner and the esc
+		 *  hint — the doc, The footer. */
+		const Footer = () => {
 			return (
 				<box flexDirection="row" gap={2} flexShrink={0}>
-					<Show when={budget()}>
+					<Show when={figure()}>
 						{(value: any) => (
 							<box flexDirection="row" flexShrink={0}>
 								{/* The glyph stays neutral and only the body carries the state, as in pi:
@@ -381,8 +444,8 @@ export default Plugin.define({
 		// ---------------------------------------------------------------------------
 
 		/** The report, in the sidebar's own shapes: `/budget` is what answers when the panel is hidden, so it
-		 *  carries the block and the detail the panel drops — the payer, the workspace, the credit ceiling,
-		 *  Zen's debt, the clock (the doc, The report). */
+		 *  carries the block and the detail the panel drops — the payer, the credit ceiling, Zen's debt, the
+		 *  clock (the doc, The report). */
 		const Report = () => {
 			const rows = createMemo(() => {
 				const snap = snapshot()
@@ -392,7 +455,8 @@ export default Plugin.define({
 
 				const label: Record<Wallet, string> = {
 					go: "OpenCode — paying: GO (subscription)",
-					zen: "OpenCode — paying: credits (prepaid, workspace-wide)",
+					cl: "Claude — paying: subscription (5h and weekly quota)",
+					zen: "OpenCode — paying: credits (prepaid)",
 					ds: "DeepSeek — paying: balance (pay-per-use, no quota windows)",
 					or: "OpenRouter — paying: credit balance (pay-per-use, no quota windows)",
 					none: "No budget provider selected",
@@ -400,15 +464,7 @@ export default Plugin.define({
 				// Two silences that are not the same: absent providers versus no wallet covering this model — the
 				// doc, No provider connected.
 				const nothing = !!snap && !connected(snap)
-				out.push(<text fg={TEXT}>{nothing ? "No provider connected" : label[wallet]}</text>)
-				if (snap?.zen?.org) {
-					out.push(
-						<box flexDirection="row">
-							<text fg={DIM}>workspace: </text>
-							<text fg={ACCENT}>{snap.zen.org}</text>
-						</box>,
-					)
-				}
+				out.push(<text fg={TEXT}>{nothing ? "No provider connected" : label[wallet === "cl" && snap && !snap.cl ? "none" : wallet]}</text>)
 				out.push(<box height={1} flexShrink={0} />)
 				if (nothing) {
 					out.push(<text fg={DIM}>connect one with:  opencode auth login</text>)
@@ -424,38 +480,20 @@ export default Plugin.define({
 							{atPeak ? <text fg={RED}> {PEAK_GLYPH}</text> : null}
 						</box>,
 					)
-					const windowRow = (key: GoWindowKey, window: UsageWindow | undefined, gap: boolean) => {
-						const percent = windowPercent(window)
-						// No date is not no answer: the window just turned, which is what `now` says.
-						const reset = countdown(window?.resetsAt) || (window ? "now" : "")
-						out.push(
-							<box flexDirection="row">
-								<text fg={DIM}>{WINDOW_LABEL[key]} </text>
-								<text fg={goColor(percent)}>
-									{percent === null ? "—" : `${bar(percent, SIDEBAR_BARS)} ${percentText(percent)}`}
-								</text>
-							</box>,
-						)
-						if (reset) {
-							// The same line as the panel's: the arrow leads, because this column is left-aligned.
-							out.push(
-								<box flexDirection="row" paddingLeft={3}>
-									<text fg={DIM}>↻ {reset}</text>
-								</box>,
-							)
-							// Only the last window keeps the row that separates it from the workspace.
-							if (gap) out.push(<box height={1} flexShrink={0} />)
-						}
-					}
-					windowRow("rolling", snap.go.rolling, false)
-					windowRow("weekly", snap.go.weekly, false)
-					windowRow("monthly", snap.go.monthly, true)
+					windowRows(out, "rolling", snap.go.rolling)
+					windowRows(out, "weekly", snap.go.weekly)
+					windowRows(out, "monthly", snap.go.monthly)
 					out.push(<text fg={DIM}>{"─".repeat(28)}</text>)
 					out.push(<box height={1} flexShrink={0} />)
 				} else if (snap?.go?.error) {
 					out.push(<text fg={DIM}>GO —</text>)
 					out.push(<text fg={DIM}>{snap.go.error}</text>)
 					out.push(<text fg={DIM}>{"─".repeat(28)}</text>)
+					out.push(<box height={1} flexShrink={0} />)
+				}
+
+				if (snap?.cl) {
+					claudeRows(out)
 					out.push(<box height={1} flexShrink={0} />)
 				}
 
@@ -590,6 +628,7 @@ export default Plugin.define({
 
 		return () => {
 			clearInterval(timer)
+			clearInterval(ticker)
 			unsubscribe?.()
 			sidebarSlot?.()
 		}

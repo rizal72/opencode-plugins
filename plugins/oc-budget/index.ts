@@ -1,7 +1,9 @@
 // oc-budget — server half: resolves the provider credentials out of OpenCode's own integration store,
-// never from a file of ours, reads the four wallets and caches the snapshot so both surfaces are pure
+// never from a file of ours, reads every wallet and caches the snapshot so both surfaces are pure
 // rendering. The endpoints, the two ways into the Go meters and the absence-versus-fault rule are the
 // doc's — docs/oc-budget.md, The four wallets and Credentials.
+import { createClaudeReader } from "./claude.ts"
+import type { ClaudeReader } from "./claude.ts"
 import { Budget } from "./rpc.ts"
 import type { BudgetSnapshot, UsageWindow } from "./rpc.ts"
 
@@ -82,19 +84,6 @@ async function getJson(url: string, headers: Record<string, string>): Promise<an
  *  cent low on values like 100500000 — the doc, The four wallets. */
 function microCentsToDollars(micro: number): number {
 	return Math.round(micro / 1e6) / 100
-}
-
-/** How many console connections exist: with one, naming the workspace is noise. */
-async function consolePeers(ctx: any): Promise<number | undefined> {
-	try {
-		const listed: any = await ctx.integration.list()
-		const list: any[] = Array.isArray(listed) ? listed : listed?.data ?? []
-		const connections: any[] = list.find((item: any) => item?.id === "opencode")?.connections ?? []
-		return connections.length || undefined
-	} catch {
-		// A name is a convenience: never let it cost the balance.
-		return undefined
-	}
 }
 
 /** One Go window from the console's meter: the console's own rule, capped at 99 until the limit is reached
@@ -232,14 +221,31 @@ async function collectZen(ctx: any): Promise<BudgetSnapshot["zen"]> {
 		// Two numbers: the ledger, which can go under, and the spendable credit the console prints — the
 		// doc, The four wallets.
 		const balance = microOf(body?.balanceMicroCents)
-		if (balance === undefined) return { error: "could not read the Zen balance", org: org.name }
+		if (balance === undefined) return { error: "could not read the Zen balance" }
 		const available = microOf(body?.availableMicroCents) ?? Math.max(0, balance)
 		return {
 			balance: microCentsToDollars(balance),
 			available: microCentsToDollars(available),
-			...(typeof org.name === "string" ? { org: org.name } : {}),
-			...(await consolePeers(ctx).then((peers) => (peers === undefined ? {} : { peers }))),
 		}
+	} catch (error) {
+		return { error: message(error) }
+	}
+}
+
+/** The Claude subscription has no credential to resolve: the CLI reads its own account, and the wallet
+ *  exists only while the `claude-agent` integration is connected. */
+async function collectClaude(ctx: any, reader: ClaudeReader): Promise<BudgetSnapshot["cl"]> {
+	try {
+		if (!(await ctx.integration.connection.active("claude-agent"))) return undefined
+		// `GET /api/provider/claude-agent` is the same shape the client's promise API returns.
+		const record: any = await ctx.provider.get({ providerID: "claude-agent" })
+		const settings = record?.data?.settings
+		// A key, a token or a custom base URL means that traffic is not the subscription.
+		if (settings?.apiKey || settings?.authToken || settings?.baseURL) return undefined
+		// Several accounts: the provider takes a list, and only the first is read.
+		const raw = settings?.configDir
+		const configDir = Array.isArray(raw) ? raw[0] : raw
+		return await reader.read(typeof configDir === "string" && configDir ? configDir : undefined)
 	} catch (error) {
 		return { error: message(error) }
 	}
@@ -254,6 +260,7 @@ function failedSnapshot(error: unknown): BudgetSnapshot {
 		go: { error: text },
 		ds: { error: text },
 		or: { error: text },
+		cl: { error: text },
 		zen: { error: text },
 	}
 }
@@ -268,18 +275,21 @@ export default {
 	async setup(ctx: any) {
 		let cache: BudgetSnapshot | null = null
 		let cacheAt = 0
+		/** Claude's own cache, which survives a forced snapshot. */
+		const claude = createClaudeReader()
 		/** One collection at a time: several TUIs, or a model switch racing the poll, join one promise. */
 		let inFlight: Promise<BudgetSnapshot> | null = null
 
 		function collect(): Promise<BudgetSnapshot> {
 			return (async () => {
-				const [go, ds, or, zen] = await Promise.all([
+				const [go, ds, or, zen, cl] = await Promise.all([
 					collectGo(ctx),
 					collectDeepSeek(ctx),
 					collectOpenRouter(ctx),
 					collectZen(ctx),
+					collectClaude(ctx, claude),
 				])
-				return { at: Date.now(), go, ds, or, zen }
+				return { at: Date.now(), go, ds, or, zen, cl }
 			})()
 		}
 

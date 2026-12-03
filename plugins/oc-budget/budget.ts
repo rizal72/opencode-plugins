@@ -1,7 +1,7 @@
 // The two facts both halves must agree on: which wallet pays, and where a figure stops being comfortable.
 import type { BudgetSnapshot, UsageWindow } from "./rpc.ts"
 
-export type Wallet = "go" | "zen" | "ds" | "or" | "none"
+export type Wallet = "go" | "zen" | "ds" | "or" | "cl" | "none"
 
 export interface ModelRef {
 	providerID?: string
@@ -17,10 +17,10 @@ export const ZEN_WARN_USD = 5
 
 /** The three money wallets in two forms: the sigla where a name *is* the row, the full name where there is a
  *  column to spare. */
-export const WALLET_NAME: Record<Exclude<Wallet, "go" | "none">, { short: string; long: string }> = {
+export const WALLET_NAME: Record<Exclude<Wallet, "go" | "cl" | "none">, { short: string; long: string }> = {
 	ds: { short: "DS", long: "DeepSeek" },
 	or: { short: "OR", long: "OpenRouter" },
-	zen: { short: "OC", long: "OC credits" },
+	zen: { short: "OC", long: "OpenCode" },
 }
 
 /** The model decides who pays. A Go model stays Go once a window is spent: the fallback to the credits is a
@@ -31,12 +31,13 @@ export function payingWallet(model: ModelRef | undefined): Wallet {
 	if (provider === "openrouter") return "or"
 	if (provider === "opencode" || provider === "opencode-zen") return "zen"
 	if (provider === "opencode-go") return "go"
+	if (provider === "claude-agent") return "cl"
 	return "none"
 }
 
 /** Any wallet at all: absent is a state, an error is still a wallet — the doc, No provider connected. */
 export function connected(snapshot: BudgetSnapshot | null | undefined): boolean {
-	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or)
+	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl)
 }
 
 /** How old a reading is, in the shortest form that still says something — both surfaces say it. */
@@ -62,7 +63,7 @@ export const WINDOW_LABEL: Record<GoWindowKey, string> = { rolling: "5h", weekly
 /** Which window stops the subscription first: the highest, and on a tie the longest, which blocks for longer.
  *  The three are not comparable and the printed figure stays the month — the doc, The four wallets. */
 export function bindingWindow(
-	go: NonNullable<BudgetSnapshot["go"]> | undefined,
+	go: { rolling?: UsageWindow; weekly?: UsageWindow; monthly?: UsageWindow } | undefined,
 ): { key: GoWindowKey; percent: number } | null {
 	let best: { key: GoWindowKey; percent: number } | null = null
 	for (const key of WINDOW_ORDER) {

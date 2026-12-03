@@ -68,7 +68,6 @@ const CSS = `
 .ocb-dim { color: var(--v2-text-text-muted, inherit); }
 /* The empty state's two short lines sit against the figure's own edge, not a column of dead space. */
 .ocb-empty { text-align: right; }
-.ocb-accent { color: var(--v2-text-text-accent, inherit); }
 .ocb-bar { flex: 1 1 auto; min-width: 90px; height: 6px; border-radius: 3px; overflow: hidden;
   background: color-mix(in srgb, currentColor 16%, transparent); }
 .ocb-fill { display: block; height: 100%; border-radius: 3px; background: currentColor; }
@@ -175,10 +174,18 @@ type Figures = {
 		resets: { rolling: string; weekly: string; monthly: string }
 		error?: string
 	}
+	/** The Claude subscription: two windows and no month, so the week plays the part of the printed figure. */
+	cl?: {
+		rolling: number | null
+		weekly: number | null
+		/** The highest of the two, which is the one that stops the subscription first. */
+		binding: number | null
+		resets: { rolling: string; weekly: string }
+		error?: string
+	}
 	/** The window that stops the subscription first, named only when it is not the month: the figure prints
 	 *  the month, so a red at 7% would otherwise explain nothing until the popover opened. */
 	alarm?: { label: string; percent: number; reset: string }
-	workspace?: string
 	/** A wallet the snapshot does not carry has no connection: it is left out, not drawn empty. */
 	ds?: Line
 	or?: Line
@@ -280,6 +287,9 @@ export default Plugin.define({
 			const rolling = windowPercent(go?.rolling)
 			const weekly = windowPercent(go?.weekly)
 			const monthly = windowPercent(go?.monthly)
+			const cl = value.cl
+			const clRolling = windowPercent(cl?.rolling)
+			const clWeekly = windowPercent(cl?.weekly)
 			const zen = value.zen?.available ?? value.zen?.balance
 			const age = Date.now() - value.at
 
@@ -289,7 +299,11 @@ export default Plugin.define({
 					? go
 						? `GO · ${percent(monthly)}`
 						: undefined
-					: wallet === "zen"
+					: wallet === "cl"
+						? cl
+							? `CL · ${percent(clWeekly)}`
+							: undefined
+						: wallet === "zen"
 						? value.zen
 							? `${WALLET_NAME.zen.short} · ${usd(zen)}`
 							: undefined
@@ -306,19 +320,22 @@ export default Plugin.define({
 			// The colour follows the nearest wall, the number stays the month — the doc, Desktop half. No
 			// reading at all is not "healthy": the tone is left out.
 			const binding = bindingWindow(go)
+			const clBinding = bindingWindow(cl)
 			const goTone: Tone | undefined = windowTone(binding?.percent ?? null)
 			const walletTone: Tone | undefined =
 				wallet === "go"
 					? goTone
-					: wallet === "zen"
-						? tone(zen ?? null, ZEN_WARN_USD, 0)
-						: wallet === "ds"
-							? tone(value.ds?.balance ?? null, DS_WARN_USD, 0)
-							: tone(value.or?.balance ?? null, OR_WARN_USD, 0)
+					: wallet === "cl"
+						? windowTone(clBinding?.percent ?? null)
+						: wallet === "zen"
+							? tone(zen ?? null, ZEN_WARN_USD, 0)
+							: wallet === "ds"
+								? tone(value.ds?.balance ?? null, DS_WARN_USD, 0)
+								: tone(value.or?.balance ?? null, OR_WARN_USD, 0)
 
 			// Red at 7% of the month needs a reason beside it: the hint names the window, and only when that
-			// window is not the month, which the figure already is.
-			const alarm =
+			// window is not the one the figure prints — the month for GO, the week for Claude.
+			const goAlarm =
 				binding && binding.key !== "monthly" && binding.percent >= GO_WARN_PERCENT
 					? {
 							label: WINDOW_LABEL[binding.key],
@@ -326,6 +343,17 @@ export default Plugin.define({
 							reset: countdown(go?.[binding.key]?.resetsAt),
 						}
 					: undefined
+			const clAlarm =
+				clBinding && clBinding.key !== "weekly" && clBinding.percent >= GO_WARN_PERCENT
+					? {
+							label: WINDOW_LABEL[clBinding.key],
+							percent: clBinding.percent,
+							reset: countdown(
+								clBinding.key === "rolling" ? cl?.rolling?.resetsAt : cl?.weekly?.resetsAt,
+							),
+						}
+					: undefined
+			const alarm = wallet === "cl" ? clAlarm : goAlarm
 
 			return {
 				ready: true,
@@ -354,8 +382,19 @@ export default Plugin.define({
 							error: go.error,
 						}
 					: undefined,
-				// The block says the workspace only when the account has peers: alone in it, the name says nothing.
-				workspace: value.zen?.org && (value.zen.peers ?? 0) > 1 ? value.zen.org : undefined,
+				cl: cl
+					? {
+							rolling: clRolling,
+							weekly: clWeekly,
+							binding: clBinding?.percent ?? null,
+							// No "now" here: a missing reset is unknown, and Claude's snapshot does not imply one.
+							resets: {
+								rolling: countdown(cl.rolling?.resetsAt),
+								weekly: countdown(cl.weekly?.resetsAt),
+							},
+							error: cl.error,
+						}
+					: undefined,
 				ds: value.ds && {
 					figure: value.ds.balance,
 					tone: tone(value.ds.balance ?? null, DS_WARN_USD, 0),
@@ -458,13 +497,29 @@ export default Plugin.define({
 										</>
 									)}
 								</Show>
-								<Show when={f().workspace}>
-									<div class="ocb-line">
-										<span class="ocb-dim">workspace</span>
-										<span class="ocb-accent ocb-figure">{f().workspace}</span>
-									</div>
+								<Show when={f().cl}>
+									{(c: () => NonNullable<Figures["cl"]>) => (
+										<>
+											{/* The rule belongs to the group boundary: only between two present groups. */}
+											<Show when={f().go}>
+												<div class="ocb-rule" />
+											</Show>
+											<div class="ocb-line">
+												<span class={`ocb-name ${cls(windowTone(c().binding))}`}>Claude</span>
+											</div>
+											<Show
+												when={!c().error}
+												fallback={<div class="ocb-dim">{c().error}</div>}
+											>
+												<WindowBar label="5h" percent={c().rolling} reset={c().resets.rolling} />
+												<WindowBar label="wk" percent={c().weekly} reset={c().resets.weekly} />
+											</Show>
+										</>
+									)}
 								</Show>
-								<div class="ocb-rule" />
+								<Show when={(f().go || f().cl) && (f().ds || f().or || f().zen)}>
+									<div class="ocb-rule" />
+								</Show>
 								<Show when={f().ds}>
 									{(line: () => Line) => (
 										<WalletLine
@@ -539,7 +594,7 @@ export default Plugin.define({
 				setOpen(next)
 			}
 
-			/** Keyed on the **provider**, not the model: the snapshot already holds all four wallets, so another
+			/** Keyed on the **provider**, not the model: the snapshot already holds every wallet, so another
 			 *  model of the same provider re-renders from what is here. What changes underneath is the
 			 *  credential — an expired account, a switched workspace — which shows up as the provider leaving
 			 *  the catalog (measured 2026-11-01). `createKeyed` is the SDK's, so the re-run follows lifetime. */
@@ -555,9 +610,16 @@ export default Plugin.define({
 			const shown = () => {
 				const f = figures()
 				if (f.ready && f.label) {
-					const mark: Mark = f.wallet === "go" && f.go ? "ring" : "card"
+					// The ring where a share of a cap exists: the month for GO, the week for Claude.
+					const ring =
+						f.wallet === "go" && f.go
+							? f.go.monthly
+							: f.wallet === "cl" && f.cl
+								? f.cl.weekly
+								: undefined
+					const mark: Mark = ring !== undefined ? "ring" : "card"
 					const tone = f.stale ? "warning" : f.walletTone
-					return { f, text: f.label, tone: tone as Tone | undefined, mark }
+					return { f, text: f.label, tone: tone as Tone | undefined, mark, ring }
 				}
 				if (f.error) {
 					return { f, text: "budget", tone: "danger" as Tone, mark: "error" as Mark }
@@ -626,9 +688,7 @@ export default Plugin.define({
 												)
 											}
 										>
-											<Show when={s().f.go}>
-												{(g: () => NonNullable<Figures["go"]>) => <Ring percent={g().monthly} />}
-											</Show>
+											<Ring percent={s().ring ?? null} />
 										</Show>
 									</span>
 									<Show when={!props.input.compact}>

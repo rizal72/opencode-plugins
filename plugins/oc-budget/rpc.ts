@@ -56,6 +56,17 @@ export const Budget = Rpc.define({
 						},
 						additionalProperties: false,
 					},
+					cl: {
+						type: "object",
+						properties: {
+							/** The subscription's rolling window, out of the Claude Code CLI. */
+							rolling: Window,
+							/** The week across all models. */
+							weekly: Window,
+							error: { type: "string" },
+						},
+						additionalProperties: false,
+					},
 					zen: {
 						type: "object",
 						properties: {
@@ -63,10 +74,6 @@ export const Budget = Rpc.define({
 							balance: { type: "number" },
 							/** The spendable credit, the figure the console prints; the balance clamped at 0. */
 							available: { type: "number" },
-							/** The console workspace: it pays, and it owns this balance. */
-							org: { type: "string" },
-							/** How many console connections exist: with one, the name is noise. */
-							peers: { type: "number" },
 							error: { type: "string" },
 						},
 						additionalProperties: false,
@@ -103,7 +110,8 @@ export interface BudgetSnapshot {
 		totalUsage?: number
 		error?: string
 	}
-	zen?: { balance?: number; available?: number; org?: string; peers?: number; error?: string }
+	cl?: { rolling?: UsageWindow; weekly?: UsageWindow; error?: string }
+	zen?: { balance?: number; available?: number; error?: string }
 }
 
 export default Budget

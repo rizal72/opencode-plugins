@@ -25,6 +25,13 @@ test("any one of the four is enough", () => {
 	assert.equal(connected({ at: 1, zen: { available: 0 } }), true)
 })
 
+test("the Claude subscription is a wallet of its own", () => {
+	assert.equal(connected({ at: 1, cl: { weekly: { percent: 12 } } }), true)
+	assert.equal(payingWallet({ providerID: "claude-agent", modelID: "claude" }), "cl")
+	// An Anthropic key is not necessarily the subscription the quota belongs to.
+	assert.equal(payingWallet({ providerID: "anthropic", modelID: "claude" }), "none")
+})
+
 test("wallets exist and none of them pays this model: the state still has to be drawn", () => {
 	// The case measured 2026-11-01: the subscription ended and the console answered without meters, so the
 	// model in front stopped being one of the four. The wallet is still there — the figure must not vanish,
@@ -66,6 +73,14 @@ test("a window with no reading is skipped, and no reading at all binds nothing",
 	assert.equal(bindingWindow(undefined), null)
 	assert.equal(bindingWindow({}), null)
 	assert.deepEqual(bindingWindow({ weekly: { percent: 12 }, monthly: {} }), { key: "weekly", percent: 12 })
+})
+
+test("Claude binds on its own two windows", () => {
+	assert.deepEqual(bindingWindow({ rolling: { percent: 6 }, weekly: { percent: 12 } }), { key: "weekly", percent: 12 })
+	assert.deepEqual(bindingWindow({ rolling: { percent: 96 }, weekly: { percent: 12 } }), {
+		key: "rolling",
+		percent: 96,
+	})
 })
 
 test("a Go model stays on Go when a window is spent", () => {

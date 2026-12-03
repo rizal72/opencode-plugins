@@ -11,7 +11,7 @@ agent calls). One plugin, one state, two surfaces, GUI and TUI:
 | plugin | what it does | TUI | GUI | npm |
 |---|---|---|---|---|
 | [`@rizal72/oc-models-pro`](plugins/oc-models-pro/README.md) | `/models-pro`: every model with its price, context, intelligence index, tok/s and the Go credit | ✓ | ✓ | ✓ |
-| [`@rizal72/oc-budget`](plugins/oc-budget/README.md) | the paying provider's budget: sidebar, footer, `/budget` | sidebar, footer, `/budget` | the Go percentage and its ring in the session header, with a popover | ✓ |
+| [`@rizal72/oc-budget`](plugins/oc-budget/README.md) | the paying provider's budget: sidebar, footer, `/budget` | sidebar, footer, `/budget` | the Go or Claude percentage and its ring in the session header, with a popover | ✓ |
 | [`@rizal72/oc-plugin-updates`](plugins/oc-plugin-updates/README.md) | update OpenCode plugins: one by one or all of them at once | a line in the sidebar, and a dialog on `/plugin-updates` | a pill above the composer | ✓ |
 | [`@rizal72/oc-notify`](plugins/oc-notify/README.md) | a notification on the phone when a turn ends | none | a settings page for the four choices | ✓ |
 | [`@rizal72/oc-git`](plugins/oc-git/README.md) | the repository: branch, the three counts, ahead/behind | sidebar, and the counts in the footer while dirty | a pill above the composer | ✓ |
