@@ -2,8 +2,8 @@
 # Prepares a release of one or more plugins and stops before the registry.
 #
 # It never publishes, never commits and never tags: it checks, bumps the versions, packs a dry run for each
-# and prints the lines left to run. A release is the owner's word, twice — once for the level here, once for
-# `npm publish`. Why: docs/publishing.md.
+# and prints the lines left to run. It asks nothing, an agent runs it: the owner's word is the level on the
+# command line and the go for the push that publishes. Why: docs/publishing.md.
 set -euo pipefail
 
 usage() {
@@ -104,16 +104,6 @@ done
 
 (cd "$root" && npm run check >/dev/null) || {
 	echo "npm run check failed" >&2
-	exit 1
-}
-
-if [ "${#names[@]}" -eq 1 ]; then
-	read -r -p "bump ${names[0]} to ${news[0]}? [y/N] " ok || true
-else
-	read -r -p "bump ${#names[@]} packages? [y/N] " ok || true
-fi
-[ "$ok" = y ] || {
-	echo "stopped, nothing changed."
 	exit 1
 }
 

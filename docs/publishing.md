@@ -263,7 +263,7 @@ after.
 **A commit without a bump is not a release.** A version number in `package.json` never moves outside a
 release the owner asked for, and the workflow publishes only a version the registry does not have yet.
 
-He never has to know a version — he names a level, the script prints the move and waits.
+He never has to know a version — he names a level, the script prints the move and applies it.
 
 | level | when | `0.1.1` becomes |
 |---|---|---|
@@ -276,7 +276,7 @@ scripts/release.sh patch oc-models-pro          # the level, then one or more pa
 ```
 
 `scripts/release.sh --help` carries the mechanics: the clean tree and `main` it insists on, what it runs
-before asking, and that it stops before the registry — it never commits and never publishes. The two lines
+before bumping, and that it stops before the registry — it never commits and never publishes. The two lines
 it leaves are the commit and the push, both the owner's.
 
 The commit that carries a version is the task's own commit: the bump joins it, so a task is one commit and
