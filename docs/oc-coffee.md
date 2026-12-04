@@ -101,7 +101,7 @@ A `session.header` slot, `order` 13 — the last of the band our own header figu
 number: a tie is listed in contribution order, and a reloaded half contributes again, which shuffled the row
 without anyone asking (`docs/gui-plugins.md`, measured 2026-11-14).
 It sits with the app's own system facts, the context ring and the cost, because that is what it is: whether
-this machine is being kept awake, not a setting of the conversation in front of you. Ponytail's pill, when it is loaded, stays
+this machine is being kept awake, not a setting of the conversation in front of you. Ponytail's pill stays
 above the composer for the opposite reason — its level is a control you change on purpose, and a pill is
 one click where a header popover is two.
 

@@ -1,8 +1,5 @@
 # oc-ponytail-widget — the record
 
-**Not loaded in OpenCode as of 2026-12-04**: the widget and Ponytail are both commented out in
-`~/.config/opencode/opencode.jsonc`, with the rules now in the "## Code" section of `~/.agents/CORE.md`.
-
 The ponytail level in the prompt footer, **to the right of the coffee cup**: `󱗁 full`. The glyph carries the
 level's colour — `off` dim, `lite` yellow, `full` green, `ultra` red — and the level word stays dim and
 carries the setting. It is always visible **while ponytail is installed**, `off` included, because this
@@ -29,7 +26,7 @@ does. What that paragraph could not see was a machine with no package at all, an
 that one is now read from the host, and *Installed or not* is the rule.
 
 Config: the plugin path in `~/.config/opencode/opencode.jsonc`, listed **after `oc-coffee`** so the
-glyph lands to its right. Nothing in `cli.json`: no built-in is switched off.
+glyph lands to its right. Nothing in `cli.json`: no built-in needs switching off.
 
 ## Why it is ours
 

@@ -2,7 +2,7 @@
 
 The escape hatch for pages that refuse an agent, and the reader `CORE.md` names for every page: 403s,
 Cloudflare walls, JS-only shells, and the route for the agent's own research, which never runs as the owner.
-Its **CLI** is the path for the agent; the MCP server is not registered, and the binary is kept current by
+Its **CLI** is the path for the agent; the MCP server is optional, and the binary is kept current by
 **`oc-donsetch`**, our plugin, which checks the binary's update once a day.
 
 ## How it got here
@@ -71,7 +71,7 @@ executing a binary from the plugin, which is more code to own and review than on
 |---|---|---|---|
 | `/opt/homebrew/lib/node_modules/donsetch/` | 53 MB | the npm package; the real binary is `binaries/donsetch` | only after `npm un -g donsetch` |
 | `/opt/homebrew/bin/donsetch` | — | npm **shim** (JavaScript, needs `node`): what the plugin finds on PATH and what the CLI runs | with the package; the shim works, the plugin also accepts the real binary via `DONSETCH_BINARY` |
-| `~/.config/opencode/opencode.jsonc` | — | two lines: the plugin in `plugins`, and the `mcp.servers.donsetch` entry **commented out** | both |
+| `~/.config/opencode/opencode.jsonc` | — | two lines: the plugin in `plugins`, and the optional `mcp.servers.donsetch` entry | both |
 | `~/Library/Application Support/donsetch` | 4 KB | `donsetch.toml`, the only settings file the tool reads, plus cookies, cooldowns, search state | with the tool |
 | `$XDG_CACHE_HOME/oc-donsetch/last-check`, else `~/.cache/oc-donsetch/last-check` | 10 B | the date of the last update check, so it happens once a day | harmless; recreates itself |
 | `~/.pi/agent/npm/node_modules/donsetch` | 53 MB | Pi's own copy, which Pi's extension manager updates | Pi's business |
@@ -95,8 +95,8 @@ and exits 0 over both.
 
 ## Config
 
-In `~/.config/opencode/opencode.jsonc` the plugin is in `plugins`; the server is **not registered** — its
-entry sits commented out, with the CLI as the path:
+In `~/.config/opencode/opencode.jsonc` the plugin is in `plugins`; the MCP entry is optional, with the CLI
+as the path:
 
 ```jsonc
 // "donsetch": {
@@ -107,10 +107,10 @@ entry sits commented out, with the CLI as the path:
 ```
 
 **The agent's path for a hostile fetch is the CLI**: `donsetch fetch <url>` and its three siblings do the
-same work with the same engine, with no server and no configuration to change. The server is not
-registered because a server that is always connected costs prompt tokens in every session, and
+same work with the same engine, with no server and no configuration to change. The server is optional
+because a server that is always connected costs prompt tokens in every session, and
 switching one on changes the request and invalidates the session's prompt cache, so the whole context
-is read again — a cost one fetch does not earn. Uncommenting the entry brings the MCP back: the config
+is read again — a cost one fetch does not earn. Turning the entry on brings the MCP back: the config
 file is watched, so the running session picks the change up without a reload and without a restart, and
 its tools arrive on the next step. The owner's `/mcps` panel does the same.
 

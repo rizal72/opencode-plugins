@@ -80,7 +80,7 @@ room to say an error.
 
 ## The footer line
 
-The same figures also sit in `prompt.footer.status`, before the budget and after the coffee and, when loaded, ponytail
+The same figures also sit in `prompt.footer.status`, before the budget and after the coffee and ponytail
 badges: `<git glyph> +n ±n ?n` — no branch, no ahead/behind — and it appears **only when at least one figure
 is non-zero**, so a clean repository shows nothing at all.
 
@@ -115,7 +115,7 @@ as a last-resort fallback.
 ## Config
 
 Path in `~/.config/opencode/opencode.jsonc`, listed **after `oc-context`** so the block follows it in the
-sidebar. Nothing in `cli.json`: no built-in is switched off — `sidebar.content` accepts `append`, so the
+sidebar. Nothing in `cli.json`: no built-in needs switching off — `sidebar.content` accepts `append`, so the
 block sits beside the existing ones.
 
 ## Ceilings
