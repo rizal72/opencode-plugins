@@ -1,7 +1,7 @@
 # Publishing a plugin
 
-**Status: in use.** Every `@rizal72/` package is published by the workflow from this repository; `ls plugins`
-says which ones exist and `npm view @rizal72/<name> version` which ones the registry has.
+Every `@rizal72/` package is published by the workflow from this repository; `ls plugins` says which ones
+exist and `npm view @rizal72/<name> version` which ones the registry has.
 
 The install channel is npm alone: `opencode plugin add` reads a registry name, and that is the whole
 story. The sources live here, in the public repository, which is also where they are written:
@@ -232,9 +232,9 @@ here on one count: it trades a build step for hand-written trees, and our halves
 
 `npm publish` still works, with the second factor: the account is on `auth-and-writes`, so a publish is
 always the owner's own act, and the tokens that could stand in for it are being retired. It is not the
-path — a push is. Keep `npm publish --dry-run` for reading the package: that list, not the directory, is
-what ships — and for a TUI plugin it shows the *source* shape, since the workflow rewrites `exports` and
-`files` on the way out.
+path we take: a push is. Keep `npm publish --dry-run` for reading the package: that list, not the
+directory, is what ships — and for a TUI plugin it shows the *source* shape, since the workflow rewrites
+`exports` and `files` on the way out.
 
 **Before the bump, one reading**: the app release that prompted it may have changed the GUI SDK, so the
 workarounds we carry need a look — `docs/gui-plugins.md`, *Provisional by design*. A workaround whose
