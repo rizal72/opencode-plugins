@@ -80,7 +80,7 @@ room to say an error.
 
 ## The footer line
 
-The same figures also sit in `prompt.footer.status`, before the budget and after the coffee and ponytail
+The same figures also sit in `prompt.footer.status`, before the budget and after the coffee and, when loaded, ponytail
 badges: `<git glyph> +n ±n ?n` — no branch, no ahead/behind — and it appears **only when at least one figure
 is non-zero**, so a clean repository shows nothing at all.
 
