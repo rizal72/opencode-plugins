@@ -836,25 +836,12 @@ export default Plugin.define({
 						aria-expanded={open()}
 						onClick={() => toggleOf(props.input.session)}
 					>
-						{/* A tachometer, drawn here: the SDK's icon set has no gauge and an absent name draws a
-						    plus with no error, as the coffee cup records. */}
-						<svg
+						<ctx.ui.Icon
+							name="speed-test"
+							size="small"
+							stroke-width="1.2"
 							class={slow() ? "tpsh-glyph tpsh-slow" : "tpsh-glyph"}
-							viewBox="0 0 16 16"
-							width="14"
-							height="14"
-							fill="none"
-							aria-hidden="true"
-						>
-							<path
-								d="M2.2 12.2a5.8 5.8 0 0 1 11.6 0"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-							/>
-							<path d="M8 12.2 10.9 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-							<circle cx="8" cy="12.2" r="1" stroke="currentColor" stroke-width="1.2" />
-						</svg>
+						/>
 						<Show when={!props.input.compact}>
 							<span class={slow() ? "tpsh-label tpsh-slow" : "tpsh-label"}>{figure()}</span>
 							<span class="tpsh-label"> t/s</span>

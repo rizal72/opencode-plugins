@@ -145,7 +145,9 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 ## The header figure
 
 `Slot "session.header"`, order 12 — after the app's own figures and before its display control, the place
-[`oc-budget`](oc-budget.md)'s figure takes. It is a button with a gauge and the speed; a click shows the panel
+[`oc-budget`](oc-budget.md)'s figure takes. It is a button with a gauge and the speed (the app's
+`speed-test`, at stroke 1.2 where the catalog draws at 1: every glyph here is heavier than the app's
+hairline); a click shows the panel
 or hides it and leaves its tab in the strip ([`gui-plugins.md`](gui-plugins.md), *Traps*), and the header's
 `compact` flag drops it to the glyph alone. The hint reads `TPS: <speed> t/s`, then the wait as `TTFT: <time>`
 on the second line — a dash when the step carries none, its figure red past ten seconds, the panel's own

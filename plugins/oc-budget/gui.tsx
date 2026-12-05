@@ -570,15 +570,6 @@ export default Plugin.define({
 			</svg>
 		)
 
-		/** A card for a wallet that is money, at the ring's size so the row keeps one rhythm. */
-		const WalletMark = () => (
-			<svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-				<rect x="2" y="4.5" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.6" />
-				<path d="M2 7h12" stroke="currentColor" stroke-width="1.6" />
-				<circle cx="11" cy="9.6" r="1.1" fill="currentColor" />
-			</svg>
-		)
-
 		/** Which figure draws, and what it says. */
 		type Mark = "ring" | "card" | "error"
 
@@ -684,7 +675,7 @@ export default Plugin.define({
 												s().mark === "error" ? (
 													<ctx.ui.Icon name="circle-exclamation" size="small" />
 												) : (
-													<WalletMark />
+													<ctx.ui.Icon name="credit-card" stroke-width="1.2" />
 												)
 											}
 										>

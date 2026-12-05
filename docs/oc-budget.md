@@ -377,7 +377,8 @@ when the string dialog did.
 The desktop has a figure where the TUI has the footer and a popover where it has the sidebar block, and
 the two now say the same thing: the **figure carries the paying wallet** (`GO · 7%`, with a ring filled to
 the month and drawn at the app's own geometry — a 16 px circle, 2 px stroke, so the two rings read as one
-family), and the **popover is the block** — a `GO` heading, three rows of bar and percent with each
+family; a wallet that is money shows the app's `credit-card` in its place, at stroke 1.2 where the catalog
+draws at 1), and the **popover is the block** — a `GO` heading, three rows of bar and percent with each
 reset under its own row, a rule, then DeepSeek, OpenRouter and OpenCode.
 
 A paying Claude model reads `CL · 12%`: the **week** is the number, the ring is filled to the week, and the
