@@ -1,0 +1,87 @@
+# Rune plugins: the record
+
+OpenCode (Rune) is a second desktop client, written in Rust, with its own plugin surface. Our server halves run
+on it unchanged. Our GUI halves do not: it never loads `./gui-experimental`, and says nothing when it skips
+one. So a plugin that wants a figure there carries a **third GUI half**, written for Rune.
+
+## One package, two artefacts
+
+A plugin keeps its package directory and gains a `rune/` folder beside the other halves:
+
+```
+plugins/oc-budget/
+  index.ts  tui.tsx  gui.tsx  dist/     Electron, terminal, server
+  rune/plugin.toml  rune/init.js        Rune
+```
+
+Neither client reads the other's files: Rune takes only a folder with a `plugin.toml`, Electron and the
+terminal read `package.json` and its exports. The `files` list of each package leaves `rune/` out, so npm
+never ships it. No second repository and no second config are needed.
+
+## How Rune finds a plugin
+
+Not through `opencode.jsonc`. It scans folders, once, at launch, and loads each one that holds a
+`plugin.toml`: its data directory's `plugins/`, an `plugins-override/` that replaces a built-in of the same
+id, and a directory named on the command line for development. The server half is still loaded from our
+config, which is why it works there at all.
+
+- **Installing is putting the folder there**, by symlink so the code stays in this repository. Removing the
+  symlink uninstalls.
+- **The switch in Settings is not a config line.** It writes an override into the app's own database and
+  forgets the trust given. Nothing on disk moves, and editing that database from outside is not supported.
+- **Trust is a hash of the whole folder**, so every edit asks "Enable plugin?" again. The development
+  directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
+
+## Developing: one plugin at a time, or all of them reopened
+
+The development directory option takes **one path**, so the loop has two shapes:
+
+- **One plugin, live.** Point it at that plugin's own `rune/` folder, with hot reload: a save reloads it. A
+  folder that merely contains several plugins is read too, but a symlink inside it was not measured to
+  reload on save, so a live loop uses the real folder.
+- **Several plugins, reopened.** Without the option the app sees only its own `plugins/` folder, so the
+  plugins must be installed there (symlinks, as above) and the app reopened after each batch of edits; each
+  reopening asks for trust again. When three plugins change at once, reopening is the faster loop.
+
+Plugins are scanned at launch only: a plugin added while the app runs appears after the next launch, with or
+without hot reload.
+- Rune's plugin documentation is in the app's own repository (its plugin-spec docs), not on opencode.ai.
+
+## The rule: the same plugin, rewritten
+
+The Rune half behaves **and looks** like the Electron half. Only the language changes: Solid and CSS become
+Rune's CommonJS and its declarative `ui.*`. Business logic keeps its names and values, so a diff by eye
+against `gui.tsx` works: refresh cadence, retry, thresholds, tones, label text, popover order.
+
+What is not ported is the workaround, not the intent: CSS strings, DOM measurements, a hand-written tooltip,
+a hand-drawn ring. Rune has primitives for them (progress circle, popover, hover group), and where it gives
+the intent for free the code is shorter.
+
+**The logic is duplicated, because a Rune folder may import nothing outside itself.** A value both halves must
+agree on therefore lives twice, and changing one means changing the other: the budget's thresholds and wallet
+names (`budget.ts`), DeepSeek's peak windows and the `SIMULATE` switch (`peak.ts`). `SIMULATE` set on one
+half only makes the two disagree.
+
+## Traps, measured
+
+- **`view.Memo` keys its own root.** A button that is a popover's anchor must sit one level below the memo's
+  root, in a wrapper row, or its key is replaced and the popover finds nowhere to open.
+- **A popover has no frame.** Background, border, radius, shadow and width are part of what the plugin draws:
+  a bare block shows over the page with nothing behind it.
+- **There is no interval timer, only a delay.** To keep an interval's cadence the next tick is armed *before*
+  the read starts; re-arming after the answer makes a slow or forced read push the tick back.
+- **Read the open state before toggling a popover**, not after, to decide whether the click opened it.
+- **A plugin's own `icons/*.svg` beats the app's set**, and a name the app does not know draws as a folder.
+  Our card for the money wallets is such a file: delete it and use the app's name the day the app has one.
+- **Nothing signals a change of the composer's model.** The provider is looked at once a second instead; the
+  switch then shows at once. It goes the day a signal exists.
+
+## What differs from the Electron half
+
+Each is deliberate and small; none changes what a reading says.
+
+- The popover does not close itself when the figure disappears under it.
+- The bar's track is the app's third surface tone, not the current colour at 16%; the panel's fill, border and
+  weight take the nearest token, and 440 draws as regular.
+- A server that is not live shows no figure and no error text.
+- The tooltip is not hidden while the panel is open.

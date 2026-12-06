@@ -55,10 +55,11 @@ for dir in plugins/*/; do
 	[ "$shipped" != "$version" ] && continue
 	# An allowlist, not "anything that is not TypeScript": a manifest, a build config or an asset can still
 	# change what ships, while a README or a test at the package root changes neither. Those travel with the
-	# next version of that package and need no decision now.
+	# next version of that package and need no decision now. The `rune/` folder is the same kind of thing: the
+	# `files` whitelist never packs it, so it moves nothing npm holds (docs/rune-plugins.md).
 	shipping=$(printf '%s\n' "$changed" |
 		grep -E "^plugins/$plugin/" |
-		grep -vE "^plugins/$plugin/[^/]+\.(md|test\.ts|test\.tsx)$" |
+		grep -vE "^plugins/$plugin/(rune/.*|[^/]+\.(md|test\.ts|test\.tsx))$" |
 		head -1)
 	if [ -z "$shipping" ]; then
 		exempt="$exempt $plugin@$version"

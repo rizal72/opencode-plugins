@@ -1,0 +1,6 @@
+id = "budget"
+name = "Budget"
+version = "0.1.0"
+contract = "1.15"
+description = "The figure in the session header and the block behind it: what pays, and every wallet"
+entry = "init.js"
