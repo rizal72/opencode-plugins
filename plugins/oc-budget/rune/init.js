@@ -180,6 +180,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	function armTick() {
 		if (nextRead) nextRead.cancel();
 		nextRead = task.delay(REFRESH_MS / 1000, () => {
+			// The handle that is running must not be cancelled by its own re-arm: that ends the callback.
+			nextRead = undefined;
 			armTick();
 			refresh(false);
 		});

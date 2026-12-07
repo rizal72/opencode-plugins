@@ -12,6 +12,7 @@ const RPC_TIMEOUT_S = 15;
 module.exports = plugin.defineWindow((ctx) => {
 	const Server = ctx.GetService("Server");
 	const Sessions = ctx.GetService("Sessions");
+	const Console = ctx.GetService("Console");
 
 	// { server, directory, status }: what the last good read said, and where.
 	let state;
@@ -20,6 +21,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	// The directory whose read is in flight: one guard per directory, so a stale completion cannot clear
 	// the flag of the read that is actually current (gui.tsx's `reading`).
 	let reading;
+	// When that read began: a read that never settles must not stop the polling for good.
+	let readingSince = 0;
 	let pill;
 
 	// The host re-calls `show` on Contribution.Refresh (api.md, ComposerPillSpec), and `show` must be
@@ -43,6 +46,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	function armTick() {
 		if (timer) timer.cancel();
 		timer = task.delay(REFRESH_MS / 1000, () => {
+			// The handle that is running must not be cancelled by its own re-arm: that ends the callback.
+			timer = undefined;
 			armTick();
 			refresh();
 		});
@@ -62,7 +67,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		// The session's own server, not the app's: the read must happen where the files are.
 		const server = session != null ? session.serverId : undefined;
 		if (!directory || !server) return;
-		if (reading === directory) return;
+		if (reading === directory && Date.now() - readingSince < RPC_TIMEOUT_S * 2000) return;
 		// A server that is not live cannot answer: gui.tsx's client would reject, so the pill hides.
 		if (!Server.IsLive()) {
 			hide(directory);
@@ -70,6 +75,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		}
 
 		reading = directory;
+		readingSince = Date.now();
 		Server.RpcAsync("git", "status", { directory }, { timeout: RPC_TIMEOUT_S })
 			.then((res) => {
 				// A slow answer for the directory left behind must not overwrite the one on screen.
@@ -78,9 +84,11 @@ module.exports = plugin.defineWindow((ctx) => {
 				const status = rpcOutput(res);
 				// A failed read hides the pill: a capsule has no room to say an error.
 				state = status.ok ? { server, directory, status } : undefined;
+				Console.Log("git: read ok, " + (status.ok ? status.branch : "not a repository"));
 				redraw();
 			})
-			.catch(() => {
+			.catch((error) => {
+				Console.Log("git: read failed: " + (error instanceof Error ? error.message : String(error)));
 				hide(directory);
 			})
 			.finally(() => {

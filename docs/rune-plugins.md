@@ -70,6 +70,13 @@ half only makes the two disagree.
   a bare block shows over the page with nothing behind it.
 - **There is no interval timer, only a delay.** To keep an interval's cadence the next tick is armed *before*
   the read starts; re-arming after the answer makes a slow or forced read push the tick back.
+- **A delay's callback must not cancel its own handle.** Re-arming from inside the callback with a helper that
+  cancels the previous handle cancels the one that is running, which ends the callback: the poll then dies
+  after its first tick and the figure goes stale without an error. Clear the variable first, then re-arm. The
+  cost was a budget and a git pill frozen on their first reading.
+- **A guard held across an async read needs a deadline.** A read that never settles would otherwise stop the
+  polling for good; the guard releases after twice the request's timeout.
+- **Rune's diff engine does not see untracked files**, so it cannot stand in for the poll that counts them.
 - **Read the open state before toggling a popover**, not after, to decide whether the click opened it.
 - **A plugin's own `icons/*.svg` beats the app's set**, and a name the app does not know draws as a folder.
   Our card for the money wallets is such a file: delete it and use the app's name the day the app has one.
