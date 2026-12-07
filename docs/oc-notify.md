@@ -25,11 +25,23 @@ override that level, and the server sends on a finished turn, on a permission re
 clears the notification when the session is read. A plugin joins at `ctx.experimental.push.hook("send")`,
 which runs before the send: it may rewrite the title, the body and `attention`, or set `skip`.
 
-That path is not the channel here yet, and the missing half is the phone app, not the server: the app's
-notification screen asks for a companion plugin and manages alerts per session, and until the app registers a
-device a native send has no destination. The state is readable rather than guessed: a `GET` on
-`/api/experimental/push` lists the registered phones, so a device listed means native, an empty list means
-ntfy. That is the one check to make when a new app build arrives.
+Those routes ship and validate (`PUT /api/experimental/push/device/<id>` takes `callbackURL`, `expiresAt`,
+`publicKey`, `platform`, `name` and an optional level), but **no client calls them yet**: measured 2026-12-07 on
+2.4.5, the app asks only for the companion plugin (`POST /api/rpc/mobile-notifications/pair`) and never touches
+`/api/experimental/push`. An empty `devices` list therefore means "no phone registered a device", never "the
+app is not paired": the app pairs with a session cookie and sends a per-prompt callback, which is a different
+mechanism, and the mobile browser is the web UI on that cookie, not a push device.
+
+The two channels coexist on purpose, and each covers what the other cannot. The companion plugin
+(`opencode-mobile-notifications`) notifies a run prompted from the app: the prompt carries
+`metadata.notification.callbackURL` and the plugin posts one encrypted box when that run ends, and every run of
+a session whose *Always Notify* is on. It has no notion of presence, so such a run notifies even while the Mac
+is in use, which is right, the phone asked for it. `oc-notify` covers the other half: turns started at the Mac,
+and only past `awayAfter`. The one overlap is *Always Notify* together with `mode: away`, which sends two alerts
+for the same turn; that switch stays an exception.
+
+The check to make when a new app build arrives: `devices` non-empty, or the plugin asked to `remove` itself,
+which the apps do once they register on the built-in push, so that each event reaches the phone once.
 
 The change, file by file, when the check passes:
 
@@ -46,9 +58,10 @@ The change, file by file, when the check passes:
   to mute one session.
 - `README.md` and this doc: the channel section follows the new transport; this section stays as the reason.
 
-What the switch buys: no external relay, permission and form alerts the plugin never sent, and the same Apple
-Watch mirroring. What it costs: the text is the server's, a plain `Finished` or `Failed`, where the ntfy body
-named the agent and the time.
+What the switch buys: a payload encrypted for the phone's key, permission and form alerts the plugin never sent,
+and the same Apple Watch mirroring. What it costs: the text is the server's, a plain `Finished` or `Failed`,
+where the ntfy body named the agent and the time. The callback URL still points at a relay, OpenCode's own, so
+what leaves is the third party and the clear text, not the relay itself.
 
 ## The trigger
 
