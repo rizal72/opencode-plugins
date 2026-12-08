@@ -170,11 +170,11 @@ export default Plugin.define({
 			return "#" + channels.join("")
 		}
 		const SURFACE = hex(themeColour(["surface", "base"], ["background", "raised", "base"]))
-		// The cyan the native controls use when focused.
+		// The theme's focused pair: its text is chosen to read on its background, whatever the theme paints.
 		const SELECTED = hex(
 			themeColour(["background", "action", "primary", "focused"], ["surface", "high"]),
 		)
-		const ON_SELECTED = hex(themeColour(["background", "base"], ["text", "base"]))
+		const ON_SELECTED = hex(themeColour(["text", "action", "primary", "focused"], ["text", "base"]))
 		const BORDER = hex(themeColour(["border", "base"], ["text", "faint"]))
 
 		trace("setup: context=" + Object.keys(context).join(","))
@@ -801,18 +801,20 @@ export default Plugin.define({
 											// Dim marks the borrowed figure; the tilde says it too, for a reader who
 											// cannot see the colour. Measured values keep the row's own colour.
 											const speedFg = active() ? ON_SELECTED : row.tps !== undefined ? DIM : fg
+											// Bold for the row in use and the row under the pointer; 1 is OpenTUI's bold bit.
+											const weight = active() || mine() ? 1 : 0
 											return (
 												<>
-													<text fg={fg} wrapMode="none">
+													<text fg={fg} attributes={weight} wrapMode="none">
 														{parts.before}
 													</text>
 													{parts.speed ? (
-														<text fg={speedFg} wrapMode="none">
+														<text fg={speedFg} attributes={weight} wrapMode="none">
 															{parts.speed}
 														</text>
 													) : null}
 													{parts.after ? (
-														<text fg={fg} wrapMode="none">
+														<text fg={fg} attributes={weight} wrapMode="none">
 															{parts.after}
 														</text>
 													) : null}

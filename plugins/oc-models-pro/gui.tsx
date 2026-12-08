@@ -62,6 +62,7 @@ const CSS = `
 .omp-row { cursor: pointer; border-radius: 4px; }
 .omp-row:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 .omp-row[data-mine] { background: color-mix(in srgb, currentColor 12%, transparent); }
+.omp-row:hover, .omp-row[data-mine] { font-weight: 600; }
 /* A figure wider than its track is cut, as the terminal cuts every cell: it must never push into the
    column beside it and read as that column's number. */
 .omp-num { text-align: right; font-variant-numeric: tabular-nums; overflow: hidden;

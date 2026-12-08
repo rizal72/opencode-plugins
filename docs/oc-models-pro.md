@@ -257,8 +257,12 @@ untouched by the rule.
 
 - **Theme colours arrive as RGBA objects** (`{buffer:[r,g,b,a]}`). `fg` takes them, a box background
   wants a string, so backgrounds go through a hex conversion. `background.action` is a *button
-  structure*, not a colour: the cyan of an active control is `background.action.primary.focused`, and
-  the usable greys are `surface.base` / `surface.high`.
+  structure*, not a colour, and the usable greys are `surface.base` / `surface.high`.
+- **The selected row takes the theme's focused pair**, `text.action.primary.focused` on
+  `background.action.primary.focused`. A text colour of our own choosing on that background broke when the
+  theme turned it from cyan to dark grey: dark on dark. The pair's text can equal the normal one, so the row
+  in use and the selected row are also bold, in both clients; a blue text was rejected because blue already
+  means the model in use.
 - **`panel.width` reads as pixels on the first render** and settles in columns later — the header
   shifted while the list stayed aligned. Columns are therefore fixed, not derived from it.
 - **An `input` needs the native dialog's own recipe**: `traits = { status: "FILTER" }` on the ref, then
