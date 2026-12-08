@@ -76,6 +76,10 @@ half only makes the two disagree.
   cost was a budget and a git pill frozen on their first reading.
 - **A guard held across an async read needs a deadline.** A read that never settles would otherwise stop the
   polling for good; the guard releases after twice the request's timeout.
+- **The symlinks follow the checkout.** A branch without the `rune/` folders leaves them dangling, and Rune
+  skips both plugins without saying so.
+- **With Rune open, `check-sdk` reads Rune's own server**, a development version, and fails although the SDK
+  matches the app.
 - **Rune's diff engine does not see untracked files**, so it cannot stand in for the poll that counts them.
 - **Read the open state before toggling a popover**, not after, to decide whether the click opened it.
 - **A plugin's own `icons/*.svg` beats the app's set**, and a name the app does not know draws as a folder.
