@@ -97,6 +97,9 @@ const PEAK_MARK = "\u2197";
 const REFRESH_MS = 5 * 60 * 1000;
 const PROVIDER_SWITCH_MS = 5_000;
 const RETRY_MS = 30_000;
+// A cold start: the server is not answering yet, so ask often and show no error for this long.
+const WARMUP_MS = 30_000;
+const WARMUP_RETRY_MS = 2_000;
 const STALE_MS = 2 * REFRESH_MS;
 const RPC_TIMEOUT_S = 15;
 
@@ -149,6 +152,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	let lastProvider;
 	let lastModel;
 	let refreshNow;
+	let warmUntil = 0;
 
 	const routed = () => Sessions.Routed();
 	const currentServer = () => {
@@ -188,12 +192,20 @@ module.exports = plugin.defineWindow((ctx) => {
 	}
 
 	// gui.tsx's retry: a failed read asks again in half a minute, before the tick.
-	function armRetry() {
+	function armRetry(ms) {
 		if (retryRead) retryRead.cancel();
-		retryRead = task.delay(RETRY_MS / 1000, () => {
+		retryRead = task.delay(ms / 1000, () => {
 			retryRead = undefined;
 			refresh(false);
 		});
+	}
+
+	// Rune only: with no reading from this server yet, a failure inside the warm-up is the server starting.
+	function failed(server, message) {
+		const warming = Date.now() < warmUntil && !(snapshot && snapshot.server === server);
+		failure = warming ? undefined : message;
+		armRetry(warming ? WARMUP_RETRY_MS : RETRY_MS);
+		changed.Fire();
 	}
 
 	function refresh(force) {
@@ -202,10 +214,8 @@ module.exports = plugin.defineWindow((ctx) => {
 		// The Electron half's guard: a read already asking this server is not asked twice.
 		if (reading === server && Date.now() - readingSince < RPC_TIMEOUT_S * 2000) return;
 		if (!Server.IsLive()) {
-			failure = "server not live";
 			Console.Log("budget: server not live");
-			armRetry();
-			changed.Fire();
+			failed(server, "server not live");
 			return;
 		}
 		reading = server;
@@ -224,10 +234,9 @@ module.exports = plugin.defineWindow((ctx) => {
 			.catch((error) => {
 				// Keep the last good reading and retry sooner.
 				if (currentServer() !== server) return;
-				failure = error instanceof Error ? error.message : String(error);
-				Console.Log("budget: read failed: " + failure);
-				armRetry();
-				changed.Fire();
+				const message = error instanceof Error ? error.message : String(error);
+				Console.Log("budget: read failed: " + message);
+				failed(server, message);
 			})
 			.finally(() => {
 				if (reading === server) reading = undefined;
@@ -241,6 +250,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		retryRead = undefined;
 		refreshNow = undefined;
 		failure = undefined;
+		warmUntil = Date.now() + WARMUP_MS;
 		if (!currentServer()) {
 			snapshot = undefined;
 			changed.Fire();

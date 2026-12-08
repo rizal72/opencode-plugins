@@ -92,6 +92,8 @@ half only makes the two disagree.
 Each is deliberate and small; none changes what a reading says.
 
 - The popover does not close itself when the figure disappears under it.
+- The budget asks every two seconds, with no error, for the first half minute without a reading: after a cold
+  start the first read fails before the server answers, and the shared retry left `! budget` up for 30 s.
 - The bar's track is the app's third surface tone, not the current colour at 16%; the panel's fill, border and
   weight take the nearest token, and 440 draws as regular.
 - A server that is not live shows no figure and no error text.
