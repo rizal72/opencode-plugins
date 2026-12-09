@@ -1,0 +1,7 @@
+id = "coffee"
+name = "Coffee"
+version = "0.1.0"
+# 1.15: Server.RpcAsync, which api.md marks "Since 1.15"; AddSlot, AddPopover and Popover are older.
+contract = "1.15"
+description = "The cup in the session header and the four levels of sleep prevention behind it"
+entry = "init.js"

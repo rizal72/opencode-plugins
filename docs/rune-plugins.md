@@ -32,19 +32,25 @@ config, which is why it works there at all.
 - **Trust is a hash of the whole folder**, so every edit asks "Enable plugin?" again. The development
   directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
 
-## Developing: one plugin at a time, or all of them reopened
+## Developing: the one under work live, the others installed
 
-The development directory option takes **one path**, so the loop has two shapes:
+The development directory option takes **one path**, and it **adds** to what is installed rather than
+replacing it: the development path, the overrides and the installed folder are all scanned, and for one id the
+development copy wins over the installed one. So the other plugins stay on screen while one is being written.
 
-- **One plugin, live.** Point it at that plugin's own `rune/` folder, with hot reload: a save reloads it. A
-  folder that merely contains several plugins is read too, but a symlink inside it was not measured to
-  reload on save, so a live loop uses the real folder.
-- **Several plugins, reopened.** Without the option the app sees only its own `plugins/` folder, so the
-  plugins must be installed there (symlinks, as above) and the app reopened after each batch of edits; each
-  reopening asks for trust again. When three plugins change at once, reopening is the faster loop.
+```sh
+open -a "OpenCode (Rune)" --args --plugin-dir <repo>/plugins/<name>/rune --plugin-hot
+```
 
-Plugins are scanned at launch only: a plugin added while the app runs appears after the next launch, with or
-without hot reload.
+- **Quit the app first**: the arguments reach only a new process.
+- **The folder and its `plugin.toml` must exist at launch.** Plugins are scanned then and only then, with or
+  without hot reload: a folder created later needs one more launch. After that a save reloads it.
+- **Point at the real `rune/` folder.** A symlink inside a folder of plugins was not measured to reload on save.
+- **Several plugins under edit at once**: install them all by symlink and reopen after each batch; each
+  reopening asks for trust again.
+- **Quitting the window does not stop the server**, which is its own process: agent sessions and their
+  subagents carry on and report to the session.
+
 - Rune's plugin documentation is in the app's own repository (its plugin-spec docs), not on opencode.ai.
 
 ## The rule: the same plugin, rewritten
@@ -59,8 +65,8 @@ the intent for free the code is shorter.
 
 **The logic is duplicated, because a Rune folder may import nothing outside itself.** A value both halves must
 agree on therefore lives twice, and changing one means changing the other: the budget's thresholds and wallet
-names (`budget.ts`), DeepSeek's peak windows and the `SIMULATE` switch (`peak.ts`). `SIMULATE` set on one
-half only makes the two disagree.
+names (`budget.ts`), DeepSeek's peak windows and the `SIMULATE` switch (`peak.ts`), coffee's levels and their
+flags (`rpc.ts`). `SIMULATE` set on one half only makes the two disagree.
 
 ## Traps, measured
 
@@ -91,10 +97,10 @@ half only makes the two disagree.
 
 Each is deliberate and small; none changes what a reading says.
 
-- The popover does not close itself when the figure disappears under it.
+- The budget's popover does not close itself when the figure disappears under it.
 - The budget asks every two seconds, with no error, for the first half minute without a reading: after a cold
   start the first read fails before the server answers, and the shared retry left `! budget` up for 30 s.
 - The bar's track is the app's third surface tone, not the current colour at 16%; the panel's fill, border and
   weight take the nearest token, and 440 draws as regular.
 - A server that is not live shows no figure and no error text.
-- The tooltip is not hidden while the panel is open.
+- The budget's tooltip is not hidden while its panel is open.

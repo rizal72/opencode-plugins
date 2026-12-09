@@ -128,6 +128,13 @@ a missing events map fails the whole plugin. One trap, about this plugin already
 `./gui-experimental` is resolved only after `opencode service restart` (`docs/gui-plugins.md`, *Traps* —
 a rebuilt bundle, once the half is known, reaches the open windows on its own).
 
+## The Rune half
+
+`rune/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`; the server
+half serves it unchanged. The cup and the tick are the plugin's own `icons/*.svg`, the same paths `gui.tsx`
+draws, so neither depends on the app's icon set. It keeps the poll, the last good reading, the closing of the
+panel when the reading goes, the error toast, and no tooltip on the cup while its panel is open.
+
 ## The badge
 
 `󰛊 <level>` in `prompt.footer.status`, **always visible** — `off` included: the badge is the
