@@ -188,3 +188,56 @@ On this machine, 2026-11-14, DeepSeek's native route measures a median of **184.
 one session, against **115.8** t/s for the same model through Go — a ratio of 1.6, which is what the `by model`
 block is for. Those are a measurement of a route, not a catalogue number: the same model differs by provider,
 which is the same reason `oc-models-pro` measures its own `tok/s` instead of borrowing one.
+
+## The Rune half
+
+`rune/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`. The plugin
+has no server half, so Rune loads this folder alone: `init.js` (header figure, panel, command, menu item),
+`data.js` (the reads), `metrics.js`, and the plugin's own `icons/speed-test.svg`, the path `gui.tsx` draws.
+
+**The metric is duplicated, and pinned.** A Rune folder imports nothing outside itself, and it does not load a
+`.ts` file or a symlink to one (measured: "module not found"). `rune/metrics.js` is a plain CommonJS port of
+`metrics.ts`; `metrics.rune.test.ts` runs both over the same fixtures and fails on any difference. A change to
+a threshold or a formula is made in both files.
+
+**There is no client-side message API**, so `data.js` reads the server over HTTP through
+`Server.RequestAsync`. The engine gives a script 250 ms per entry and a 64 MB heap, and a hundred messages are
+about 600 KB of JSON, which shapes everything here:
+- A message is reduced to a slim record (id, type, times, tokens, model, and the times of reasoning parts only)
+  as each page arrives, never after the whole history is in memory.
+- The first read pages 200 at a time up to 2,000, as `gui.tsx` does. Later reads are incremental: the newest
+  pages are merged by id until one page holds only messages already stored and closed, so a step that was open
+  and is now closed is overwritten. A revert that appears, moves or is confirmed resets the store to a full
+  read, because the messages it removed are not reported as removed.
+- The poll skips the read while `Session.messagesVersion` and `Session.version` are unchanged, but trusts
+  that for 30 s at most. Whether a revert moves either one is not documented (`Session` has no revert field),
+  so a revert can take up to those 30 s to show; `Session.version` is in the test because it moves with any
+  change of the session.
+- The header reads the ten newest messages every 5 s, as before, and prefers the panel's figure while the panel
+  is open.
+
+**The chart is boxes, not an image.** Every bar is a `ui.box` pinned in a clipped box, the two dashed lines
+are rows of small boxes, and an image-less `ui.surface` on top carries the pointer and the wheel (`x`, `dx`;
+the pointer leaving is the box's `onHover` with `entered: false`). Scroll is the plugin's own offset, with the
+same latch as `gui.tsx`: following the newest step until the user scrolls back, and only a scroll the user made
+moves the latch. Only the bars in the window are built. Two other ways were tried and dropped: an SVG per frame
+through `Images.FromSvg` flickers, because every new image decodes off the UI thread and draws nothing for a
+frame (hovering made it blink, scrolling blanked the bars); and a scrolling container has no way to start at
+its right edge or to be moved by the plugin.
+
+**What differs from the Electron half**, all deliberate:
+- Numbers and times follow the interface language (`I18n.Number`, `I18n.Date`), where `gui.tsx` follows the
+  system's locale through `toLocaleString`. A Mac in Italian with the app in English shows `7,556,905` here
+  and `7.556.905` there. Counts of steps and models also take the separator; `gui.tsx` writes them bare.
+- The hover time has no seconds, and the axis writes "Dec 9, 2:45 PM" instead of the numeric short form,
+  because `I18n.Date` has no such styles.
+- The header's hint is the app's own, three lines of plain text: it cannot colour a slow TTFT red. The figure
+  and the glyph still do.
+- The wheel over the chart pans the chart and never the panel; there is no native scrollbar.
+- A server that is not live asks nothing and shows nothing new: the header keeps its last figure, and a panel
+  with no reading yet keeps saying it is reading, where `gui.tsx` would report the failed request.
+- The panel is set to 360 every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
+  since declaring a width did not take; the width belongs to the side region, so the other tabs see it too. It runs once per showing, so a drag while the tab stays is not fought. A tab restored at launch is shown before its region has a width to
+  change, so it is applied once more after 0.4 s. That did not always suffice: the first showing after a launch
+  can still keep the previous width when it is opened very soon, while the interface is still loading. Known,
+  left as is, since the next showing is right.

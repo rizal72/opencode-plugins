@@ -93,6 +93,18 @@ flags (`rpc.ts`). `SIMULATE` set on one half only makes the two disagree.
 - **Nothing signals a change of the composer's model.** The provider is looked at once a second instead; the
   switch then shows at once. It goes the day a signal exists.
 
+- **A new image per frame flickers.** `Images.FromSvg` decodes off the UI thread and the surface shows nothing
+  until it lands, so a chart redrawn on every hover or scroll blinks. Draw changing graphics with boxes.
+- **A plugin's own `.ts` file or a symlink to one is not loaded**: only `.js`, by `require("./name.js")`.
+- **`Date.toLocale*String` ignores the locale and `performance` does not exist.** `I18n.Date` and
+  `I18n.Number` are the way, and they follow the interface language, not the system's.
+- **A `ui.surface` with no image still receives the pointer and the wheel**, in its own coordinates; the pointer
+  leaving is not on it, it is the parent's `onHover` with `entered: false`.
+- **A rich `ui.tooltip` around a memoised button vanished after its first showing**; the `help` prop did not.
+- **`AddPanel`'s `width` did not set the side region's width**: call `Layout.ResizeSide` when opening.
+- **A pointer or wheel handler that changes state must fire the signal**, and the memo's version must hold
+  everything drawn, or the figure freezes; one that includes a value changing every frame redraws for nothing.
+
 ## What differs from the Electron half
 
 Each is deliberate and small; none changes what a reading says.
@@ -104,3 +116,20 @@ Each is deliberate and small; none changes what a reading says.
   weight take the nearest token, and 440 draws as regular.
 - A server that is not live shows no figure and no error text.
 - The budget's tooltip is not hidden while its panel is open.
+
+## Workarounds to retire
+
+Each is a place where Rune's surface was missing something, with the API whose arrival removes it. After a
+Rune release, read what is new in its plugin API reference (every member says "Since 1.NN") and go through this
+list first.
+
+| Workaround | Where | Goes when Rune has |
+|---|---|---|
+| Numbers and times in the interface language, not the system's | tps-meter | an API for the system locale: then both halves agree again |
+| `metrics.js` and the other duplicated logic (budget thresholds, peak windows, coffee levels) | every Rune half | a way to import a file outside the plugin folder, or to load `.ts` |
+| The chart as pinned boxes with an image-less surface | tps-meter | a drawing node, or a scroll container the plugin can move and start at its end |
+| `Layout.ResizeSide` on every open | tps-meter | a panel `width` that takes |
+| Tooltip as plain `help` text | tps-meter | `help` with rich content, or a stable `ui.tooltip` |
+| Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |
+| The composer's provider polled every second | budget | a signal for the composer's model |
+| Reads armed as delays, never intervals | every Rune half | an interval timer |
