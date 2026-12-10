@@ -99,8 +99,12 @@ module.exports = plugin.defineWindow((ctx) => {
 		};
 	}
 	let S = fresh(undefined, undefined);
-	// The pending second width, for a tab restored at launch.
+	// The pending width check, see fitWidth().
 	let widthTimer;
+	// How long the width is watched after a showing: a first showing after launch can land before the side
+	// region takes a width, and Rune offers no signal for when it does, so the width is read back instead.
+	const WIDTH_TRIES = 15;
+	const WIDTH_STEP_S = 0.1;
 
 	function keyOf(session) {
 		return session.serverId + ":" + session.id;
@@ -283,6 +287,36 @@ module.exports = plugin.defineWindow((ctx) => {
 		}
 	}
 
+	// gui.tsx applies the width once at mount. Here it is applied at once, then read back every 100 ms until it
+	// holds for two reads in a row, so a call the region ignored (its first ever showing) is repeated, and a
+	// drag made later is not fought.
+	function fitWidth() {
+		if (widthTimer) widthTimer.cancel();
+		widthTimer = undefined;
+		let tries = 0;
+		let steady = 0;
+		function step() {
+			widthTimer = undefined;
+			const session = Sessions.Routed();
+			const state = session ? panelState(session.id) : "closed";
+			// The tab left, or was closed: nothing to size.
+			if (state === "closed" || state === "listed") return;
+			if (state === "visible") {
+				if (Math.abs(Layout.SideWidth() - PANEL_WIDTH) <= 1) {
+					steady += 1;
+					if (steady >= 2) return;
+				} else {
+					steady = 0;
+					Layout.ResizeSide(PANEL_WIDTH);
+				}
+			}
+			tries += 1;
+			if (tries < WIDTH_TRIES) widthTimer = task.delay(WIDTH_STEP_S, step);
+		}
+		Layout.ResizeSide(PANEL_WIDTH);
+		widthTimer = task.delay(WIDTH_STEP_S, step);
+	}
+
 	// gui.tsx's toggleOf(): show the panel at its width, or hide it and leave the tab in the strip.
 	function toggle() {
 		const session = Sessions.Routed();
@@ -292,7 +326,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			return;
 		}
 		Layout.OpenPanel("tps");
-		Layout.ResizeSide(PANEL_WIDTH);
+		fitWidth();
 		readPanel(true);
 	}
 
@@ -581,17 +615,9 @@ module.exports = plugin.defineWindow((ctx) => {
 		width: PANEL_WIDTH,
 		// Each time the tab is shown the width is the plugin's again (gui.tsx applies it at mount), once, so
 		// a drag while it stays on screen is not fought.
-		onFocus: (props) => {
-			Layout.ResizeSide(PANEL_WIDTH);
-			// A tab restored at launch is shown before its region has a width to change: once more, a moment
-			// later, and only if this panel is still the one on screen.
-			if (props && props.restored) {
-				if (widthTimer) widthTimer.cancel();
-				widthTimer = task.delay(0.4, () => {
-					widthTimer = undefined;
-					if (panelVisible()) Layout.ResizeSide(PANEL_WIDTH);
-				});
-			}
+		onFocus: () => {
+			// Each time the tab is shown the width is the plugin's again (gui.tsx applies it at mount).
+			fitWidth();
 			readPanel(true);
 		},
 		render: (view, props) => {

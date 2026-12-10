@@ -237,7 +237,8 @@ its right edge or to be moved by the plugin.
 - A server that is not live asks nothing and shows nothing new: the header keeps its last figure, and a panel
   with no reading yet keeps saying it is reading, where `gui.tsx` would report the failed request.
 - The panel is set to 360 every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
-  since declaring a width did not take; the width belongs to the side region, so the other tabs see it too. It runs once per showing, so a drag while the tab stays is not fought. A tab restored at launch is shown before its region has a width to
-  change, so it is applied once more after 0.4 s. That did not always suffice: the first showing after a launch
-  can still keep the previous width when it is opened very soon, while the interface is still loading. Known,
-  left as is, since the next showing is right.
+  since declaring a width did not take. The width belongs to the side region, so the other tabs see it too.
+  The first showing after a launch can land before the region takes a width and Rune signals nothing when it
+  does, so after applying it the plugin reads `Layout.SideWidth()` back every 100 ms and repeats the call until
+  it holds for two reads, at most 1.5 s. A drag made after that is not fought. A brief jump from the previous
+  width to 360 on that first showing remains.
