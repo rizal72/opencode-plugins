@@ -18,6 +18,12 @@ Neither client reads the other's files: Rune takes only a folder with a `plugin.
 terminal read `package.json` and its exports. The `files` list of each package leaves `rune/` out, so npm
 never ships it. No second repository and no second config are needed.
 
+## Until the stable flip
+
+Rune stable is not published yet. The converted halves stay local, symlinked from this repository into Rune's plugin folder, and are deliberately absent from npm. Do not publish a `rune/` folder before stable, and keep the Electron halves in their packages: the Electron client still loads `./gui-experimental`, and the old app remains downloadable until a cutover is announced.
+
+Stable will be a separate app with its own profile, `rune-opencode.stable`, so nothing carries over from the dev profile, including settings and trust. The first-run migration reads the Electron profile, not `rune-opencode`. When stable lands, recreate the symlinks under its `plugins/` folder, approve trust again, and expect settings to start fresh. Drop the Electron halves only when we decide the old channel no longer needs them. If an install command or a registry arrives, revisit the symlink step; the self-contained folder is the part that survives.
+
 ## How Rune finds a plugin
 
 Not through `opencode.jsonc`. It scans folders, once, at launch, and loads each one that holds a
