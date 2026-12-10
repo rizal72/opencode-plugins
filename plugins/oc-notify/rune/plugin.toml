@@ -1,0 +1,7 @@
+id = "notify"
+name = "OC Notify"
+version = "0.1.0"
+# 1.15: Server.RpcAsync options.timeout.
+contract = "1.15"
+description = "The settings page for phone notifications when a turn ends"
+entry = "init.js"

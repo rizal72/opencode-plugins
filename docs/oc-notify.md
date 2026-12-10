@@ -182,3 +182,38 @@ announce itself as one; pages of ours will simply sit together by the same rule.
 
 Still missing: the `/push` command in the terminal, built on the same `rpc`. Nothing in the server half changes
 when it arrives.
+
+## The Rune half
+
+`rune/` is this page rewritten for Rune under the rules of `docs/rune-plugins.md`. The server half is not
+ported: `get` and `set` are already registered there, and the notifications themselves already work in Rune.
+The whole addition is `rune/plugin.toml` and `rune/init.js`, one `AddSettingsPage` with the same id, title,
+icon, page entries, row order, labels, notes and validation messages as `gui.tsx`.
+
+**The contract is duplicated, and pinned by eye.** A Rune folder imports nothing outside itself, so `MODES`
+and `TOPIC` are written again in `init.js`. A change to either one means changing both halves.
+
+**The typed fields are the host's, not signals.** Rune's `ui.field` takes an `Editor` from
+`ctx.CreateEditor`; its text, selection, composition and undo live in the host, so the page does not keep a
+second copy. `Editor.Version()` goes in the memo's version, which is what shows the Save button as soon as a
+field changes, and what clears it after a reply. In `gui.tsx` the same two values are plain signals and the
+dirty test reads those. The page itself reads at setup and after a write, so a hot reload shows the file's
+values again rather than carrying unsaved typing across.
+
+**The read repeats, and the write checks first.** `createKeyed` becomes reads at setup, when the server count
+changes, when no reading has succeeded yet, and when the window regains focus with nothing loaded, so a failed
+first read is retried instead of leaving the loader forever. Once there is a reading, a health tick alone must
+not overwrite text being typed. A read that lands after a newer one is dropped, and a read already in flight is not superseded by a health
+tick. A click reads again just before writing and keeps the freshly read value for every field the user has
+not changed since the last reading, so a field nobody touched cannot overwrite a hand edit or another
+window's save. `Server.RpcAsync` names the local server explicitly, as
+`gui.tsx` preferred the builtin one. With no live server the page shows an error below the loader, like the
+error row that `gui.tsx` draws beside its fallback loader. A failed read or write shows the reply's `message` when it has one, then `error`, then the response text,
+and only then the HTTP status. A click that fails puts its mode and switch back to what the file held.
+
+**The layout is drawn, not a settings list.** `ui.settingsRow` puts the note under the title, while this page
+puts it under the control, so the rows are `ui.col` blocks with `ui.text` and `ui.divider`. The switch has
+no `hideLabel` equivalent: its accessible name is set on `ui.switch` and the visible title belongs to the row.
+The icon name `cloud-upload` is kept from `gui.tsx` and Rune draws it as a cloud in Settings navigation.
+Long notes set `wrap` and their rows take the full width, so narrowing the window wraps them instead of
+letting the last line run past the page.
