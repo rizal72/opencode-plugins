@@ -5,6 +5,11 @@ Cloudflare walls, JS-only shells, and the route for the agent's own research, wh
 Its **CLI** is the path for the agent; the MCP server is optional, and the binary is kept current by
 **`oc-donsetch`**, our plugin, which checks the binary's update once a day.
 
+**Read its help before using it, once per session.** Its flags and fallbacks change with every update: a default
+`fetch` can open a browser window of its own when a page walls, and `donsetch fetch --help` says how to stop it.
+This record keeps what stays true (what it is, where the binary lives, how it is updated, the toml trap) and
+leaves the behaviour to the help.
+
 ## How it got here
 
 Four states. **2026-10-17**: mounted as an MCP server of the global config, with a
@@ -26,9 +31,8 @@ replaces the binary inside the installed npm package, so the two versions part c
 `npm ls -g` printed `donsetch@4.10.1` and the binary answered `5.2.1`.
 
 - tier 1 fetches with Chrome's own TLS (BoringSSL ClientHello), persistent cookies, session resumption;
-- v5 answers a challenge in process, with a V8 engine for the page's own challenge programs: the fetch path
-  carries no browser at all (v5.0.0 release notes, "no browser in the path"). The installed Chrome is
-  launched only by `web_screenshot`;
+- it answers a challenge in process, with a V8 engine for the page's own challenge programs, and may escalate to a
+  browser of its own when a page walls (`--tier2` in `donsetch fetch --help`);
 - it does **not** install a browser, and it does **not** solve captchas that need a human, by design.
 
 That is why it beats the alternatives: `r.jina.ai` answers 403 (it needs a key now), Firecrawl, Browserbase
@@ -38,9 +42,7 @@ self-installing one runs the V1 plugin API.
 
 ## A page behind a login is a wall
 
-v5 removed `donsetch login` and the session vault it fed, and the headful browser path with them; the
-release notes state that `web_fetch` no longer sends sessions stored by the old login, and a page behind a
-login is a declared auth wall. Authenticated reading is `browse`'s job — the owner's own Chrome, his
+donsetch keeps no session of the owner's: a page behind a login is a declared auth wall. Authenticated reading is `browse`'s job — the owner's own Chrome, his
 logins, his extensions. donsetch is the route for a page that refuses an agent, never for a page that
 wants the owner's identity.
 
