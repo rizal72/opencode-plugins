@@ -1,5 +1,11 @@
 # oc-plugin-updates — the record
 
+**Status: deprecated.** Since 2.4.0 the app updates what follows `@latest`, a range or a branch by itself, and in
+OpenCode (Rune) `Plugins.CheckUpdatesAsync` and `Plugins.UpdateAsync` are reserved to built-in plugins (api.md,
+*Capability* and the trust notes), so a Rune half could not do the one thing this plugin exists for. No Rune half is
+written; the Electron and terminal halves stay as they are, the package carries a deprecation notice on npm, and the
+owner no longer loads it. What follows is the record of what it did and why.
+
 The pill that says which installed plugins have a newer version, and the click that updates them. It exists
 because V2 checks and never applies: *"checks unpinned npm and Git plugins for updates
 without changing the installed package"* — `opencode plugin check` reports, `opencode plugin update` is a

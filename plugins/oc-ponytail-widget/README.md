@@ -1,5 +1,8 @@
 # @rizal72/oc-ponytail-widget
 
+> **Not maintained.** It works on the terminal and the Electron app and gets no more changes: there is no
+> OpenCode (Rune) half and none is planned.
+
 The **ponytail level**, in the prompt footer and in the desktop app.
 
 An **unofficial** companion to the [ponytail](https://www.npmjs.com/package/@dietrichgebert/ponytail)

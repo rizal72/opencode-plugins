@@ -103,6 +103,12 @@ a reload and a restart. Collapsed, the heading row keeps the paying wallet's fig
 marker, plus `stale 12m` when the last reading is old and `failed` when the last read failed: the body is
 gone, but those two cannot be. The desktop has no collapse; its popover opens and closes whole.
 
+## OpenCode (Rune)
+
+`rune/` draws the same figure in the session header, with the same thresholds and colours, and the popover with the bars
+of each window. The server half and its figures are the same as everywhere. Two small differences: the popover does not
+close itself when the figure disappears under it, and the bar's track is the app's own surface tone. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+
 ## When something is missing, or wrong
 
 The widget distinguishes the two, which is why it is worth a line.

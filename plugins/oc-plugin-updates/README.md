@@ -1,5 +1,9 @@
 # @rizal72/oc-plugin-updates
 
+> **Deprecated.** OpenCode applies updates to the plugins that follow `@latest`, a range or a branch by itself, and
+> OpenCode (Rune) keeps package updates to its own updater, so this plugin has no half for it and will not get one.
+> It keeps working on the terminal and the Electron app, and gets no more changes.
+
 The installed plugins that have a newer version, in a pill above the composer, with the click that updates
 them one by one or all at once.
 

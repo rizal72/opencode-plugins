@@ -1,5 +1,9 @@
 # oc-ponytail-widget — the record
 
+**Status: not maintained.** The owner no longer uses ponytail, so nothing here is exercised any more. It keeps
+working on the terminal and the Electron app; no Rune half is written and none is planned. No notice on npm:
+it harms nobody who still uses it.
+
 The ponytail level in the prompt footer, **to the right of the coffee cup**: `󱗁 full`. The glyph carries the
 level's colour — `off` dim, `lite` yellow, `full` green, `ultra` red — and the level word stays dim and
 carries the setting. It is always visible **while ponytail is installed**, `off` included, because this

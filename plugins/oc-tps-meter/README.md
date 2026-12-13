@@ -28,7 +28,7 @@ opencode plugin update    # apply them, and let the server reload
 Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
 count appears in a pill above the composer, with the update one click away.
 
-## GUI
+## GUI (Electron, frozen)
 
 The last measured step's `tok/s` sits in the session header (the element draws it as `t/s`), and a click
 shows this panel or hides it, leaving its tab in the strip so the next click brings the same view back.
@@ -61,6 +61,12 @@ its first token (and the wait in the block above turns red too), because that wa
 says you are queued. Bar heights follow the fastest step (only a step more than twice the 95th percentile is
 cut at the top edge, and it keeps its real figure in the block above when it is pointed at), so one
 exceptional step does not flatten the rest.
+
+## OpenCode (Rune)
+
+`rune/` has the gauge in the header and the panel, `/tps` included, opening 360 wide. The chart is drawn with boxes,
+since a redrawn image flickers in Rune, and the hover hint is plain text. Numbers and dates follow the interface
+language, where the Electron half followed the system's. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## What it leaves out
 

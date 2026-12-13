@@ -66,6 +66,11 @@ The file is read at every turn end and on every `rpc` call, so an edit applies a
 file, no channel: the absence of the file is the switch. A file that does not parse keeps the last settings
 that did, and the notification's body ends with `config error`: a typo must not look like a quiet agent.
 
+## OpenCode (Rune)
+
+The notifications come from the server half, which needs nothing new. `rune/` is only the settings page, with the same
+four choices and the same saving rules. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+
 ## Update
 
 V2 applies an update by itself only to a package that names what to follow (`@latest`, a range, a `#branch`), from OpenCode version 2.4.0 on; anything else waits until you ask:

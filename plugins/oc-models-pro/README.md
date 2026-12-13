@@ -42,11 +42,22 @@ count appears in a pill above the composer, with the update one click away.
 | `ctrl+u` | clear the search |
 | `esc` | clear the search, else close |
 
-## GUI
+## GUI (Electron, frozen)
 
 The same table as a side panel: `mod+shift+m`, `/models-pro`, or the session menu. Click a column to sort
 by it, a star to favourite, a row to switch. The search box, the scope buttons and a refresh sit above it.
 The refresh re-reads Go's catalogue too, not just the table: the credit column follows it.
+
+## OpenCode (Rune)
+
+`rune/` is the same table as a side panel: `⌘⇧L` (not `⌘⇧M`, which Rune binds to dictation), `/models-pro`, or the
+command palette. Sort from the menu or by clicking a column, `all` / `favorites` / `paying` scopes, provider groups, a
+search, and the model in use pinned above the list; a click switches model.
+
+Two things differ from Electron. The sort, filters and groups are done by the server half (a new `arranged` call,
+so this half needs **0.5.4 or newer**). And the favourites and the `recently used` order are **Rune's own**, read from
+a copy of its database and never written: the star is shown, not clicked, and a favourite is set with `⌘F` in Rune's
+own model picker. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## How it works
 

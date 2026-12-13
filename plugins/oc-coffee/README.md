@@ -2,7 +2,7 @@
 
 Keeps the Mac awake while the agent is working, and lets it sleep between turns.
 
-**macOS only**: it drives `caffeinate`. Elsewhere the plugin loads and the cup never lights.
+**macOS only**: it drives `caffeinate`. Elsewhere the plugin loads and the coffee cup never lights.
 
 ## Install
 
@@ -30,14 +30,19 @@ count appears in a pill above the composer, with the update one click away.
 
 ## TUI
 
-A cup in the prompt footer, green while a run is active and grey when idle. `/coffee` opens the menu of
+A coffee cup in the prompt footer, green while a run is active and grey when idle. `/coffee` opens the menu of
 the four levels with the one in force marked, and `/coffee display` sets one without the menu.
 
-## GUI
+## GUI (Electron, frozen)
 
-The cup sits in the session header, beside the app's own context ring and cost: lit while the machine is
+The coffee cup sits in the session header, beside the app's own context ring and cost: lit while the machine is
 kept awake, the level written next to it, and the four levels in the panel behind a click. Picking one
 there moves the same level the terminal shows, because both ask the server rather than their own screen.
+
+## OpenCode (Rune)
+
+`rune/` puts the coffee cup in the session header with the four levels behind a click, as in the Electron app, and asks the
+same server, so the level you pick is the level the terminal shows. macOS only, like the plugin. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## How it works
 
