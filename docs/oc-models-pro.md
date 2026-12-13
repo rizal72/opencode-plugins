@@ -4,7 +4,8 @@
 intelligence and the Go credit in columns — and switches the model in the session. Open items, all
 decided against for now, are at the foot of this file.
 
-The same table is a side panel in the desktop app, opened with `⌘⇧M` (see *Desktop half* below).
+The same table is a side panel in the desktop app, opened with `⌘⇧M` (see *Desktop half* below), and in
+OpenCode (Rune) (see *Rune half*).
 
 Port of Pi's `pi-model-pro`. Command `/models-pro` (plugin `plugins/oc-models-pro/`), beside the native
 `/models`: the native picker is untouched — there is no `remove` in either registry, and shadowing
@@ -192,6 +193,49 @@ so there is nothing left to compare at the release, and it fires before the poin
 is the parent element's — the region the API speaks in, the table plus this panel's padding — with the table's
 own as a fallback. So the panel opens at the app's default until the first drag, and at the user's from then
 on, in every session (`docs/gui-plugins.md`, *Traps*).
+
+## Rune half
+
+`plugins/oc-models-pro/rune/`: the same side panel for OpenCode (Rune), `⌘⇧L` and `/models-pro` (not `⌘⇧M`: Rune binds it to
+dictation). The rules for
+a Rune half, and how it is installed, are in `docs/rune-plugins.md`.
+
+**Why a panel, not the native picker.** Rune lets a plugin annotate the model picker (`Models.SetBadges`: one
+short text per row) and nothing more: its order is fixed (favourites, recents, providers by popularity, newest
+first) and no API sorts or filters it. A first version put `$in/$out · int N` on every row. It drew only in the
+classic picker, unaligned and with gaps where a figure was missing, and not at all in the experimental
+favourites picker, which draws no plugin badge. The labels were removed: the question this plugin answers is
+"which is the cheapest, which the smartest", and only a sortable table answers it.
+
+**The order is the server's.** A Rune folder may import nothing outside itself, so every other Rune half carries
+a copy of its logic. This one does not: the server half answers `models.arranged` with the rows already
+filtered, sorted and grouped by `arrangeFor` in `rows.ts`, the same `compare` and `arrange` the other surfaces
+use. The window sends the reader's settings (sort, direction, scope, groups, the model in use) and filters only
+the search, locally; `arrange` keeps the order inside each section, so a filter after it reads the same as a
+filter before it. One copy of the rules, and a new RPC method rather than a changed one, so the terminal and the
+Electron half kept working on the old server code.
+
+**Favourites and recents are Rune's own, read-only.** Rune keeps them in its database
+(`<profile>/opencode.sqlite`, table `state`, `name = 'opencode.global.dat'`, `key = 'model'`, JSON with
+`favorite[]` and `recent[]`), not in `model.json`, and no plugin API exposes them. The app holds the database
+locked, so that even a read-only open fails with "database is locked"; `rune-prefs.ts` copies the file and its
+WAL into a temp directory and reads the copy, re-copying only when an mtime moves; a failed read is not cached, and Refresh skips the cache. The files are
+copied one after the other, so a write landing between two copies can tear that one read; the next read is a
+new copy, which is why a failure is never kept. The profile is the one whose database was written last, so a
+stable and a dev install side by side read the app in use. Only macOS is looked at (`~/Library/Application
+Support`): on another host the panel says the favourites are unreadable and works without them. It never writes: the app
+keeps the list in memory and would overwrite any change. So the panel shows the star, the `favorites` scope and
+the `recently used` order, and a star is set where Rune sets it, with `⌘F` in its own picker. The terminal's
+`model.json` list is not read here: two lists of favourites would disagree, and the Rune one is the one in use.
+
+The star has a fixed slot on every row, empty when the model is not a favourite, so a star never moves a name
+out of line; there is no dot for the model in use, because the pinned row already says it. The scopes are
+icons with their meaning as the tooltip: a list, a star, a dollar, and a folder for the provider groups.
+
+**What is not ported**: the clickable star, the drag detection on the panel's edge (the shortcut opens the panel at
+a fixed 548 pt, the width where the columns sit with hardly a name cut, re-applied until the region takes it, as
+tps-meter does; a drag holds until the next opening), and the container-query column
+cascade (fixed column widths, the name takes what is left).
 
 ## When the panel is narrow
 
@@ -484,7 +528,10 @@ untouched by the rule.
 - `plugins/oc-models-pro/tui.tsx` — the terminal panel, its keys and its rows.
 - `plugins/oc-models-pro/gui.tsx` — the desktop panel, in the app's own components.
 - `plugins/oc-models-pro/index.ts` — the server half: the four sources, the snapshot, the 60 s cache.
-- `plugins/oc-models-pro/rpc.ts` — the two calls across the split: `models.snapshot` and `models.setFavorite`.
+- `plugins/oc-models-pro/rpc.ts` — the three calls across the split: `models.snapshot` and `models.setFavorite` for the
+  terminal and Electron, `models.arranged` for Rune.
+- `plugins/oc-models-pro/rune/` — the Rune half: `init.js` and `plugin.toml`.
+- `plugins/oc-models-pro/rune-prefs.ts` — Rune's own favourites and recents, read from a copy of its database.
 - `plugins/oc-models-pro/rows.ts` — what a row means to both surfaces, and what a list of them becomes: effective price, free, the orders, and `arrange`; `--self-check`.
 - `plugins/oc-models-pro/prefs.ts` — `model.json`: read, write, toggle.
 - `plugins/oc-models-pro/multipliers.ts` — the Go plan and the credits.

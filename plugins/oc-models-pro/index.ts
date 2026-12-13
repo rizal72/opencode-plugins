@@ -5,10 +5,11 @@ import { aaIndex } from "./aa.ts"
 import { benchFor, benchIndex, benchKey, type Bench } from "./bench.ts"
 import { credits, goPlan, nativePeak, type Credits } from "./multipliers.ts"
 import { prefKey, readFavourites, toggleFavorite } from "./prefs.ts"
+import { readRunePrefs } from "./rune-prefs.ts"
 import { tagsFor } from "./tags.ts"
 import { speedIndex } from "./tps.ts"
 import { Models, type ModelsSnapshot } from "./rpc.ts"
-import type { Row } from "./rows.ts"
+import { arrangeFor, type Row } from "./rows.ts"
 
 /**
  * The fetch-backed sources keep their own TTLs; the measured speeds are worth a minute, which is also
@@ -124,6 +125,34 @@ export default Plugin.define({
 
 		await ctx.rpc.register(Models, {
 			snapshot: async (input: any) => build(input?.force === true),
+			/** The snapshot with the filters, the order and the blocks already applied: a client with no state
+			 *  of its own draws this, and the rules stay in `rows.ts` for every surface that lists them. */
+			arranged: async (input: any) => {
+				const value = await build(input?.force === true)
+				// `model.json` is the terminal's list, not Rune's: its failure belongs to the snapshot, and
+				// repeating it here would report a file this call never reads.
+				const problems = (value.problems ?? []).filter((line) => line !== "model.json: favourites unreadable")
+				// Rune keeps its stars and its recents in its own SQLite file; a failed read is a problem of
+				// this call, said out loud, not a row removed from the list.
+				const prefs = await readRunePrefs({ force: input?.force === true })
+				if (!prefs) problems.push("rune favourites: unreadable")
+				return {
+					sections: arrangeFor(value.rows, {
+						sort: input.sort,
+						...(input.direction !== undefined ? { direction: input.direction } : {}),
+						scope: input.scope === "paying" || input.scope === "favorites" ? input.scope : "all",
+						grouped: input.grouped === true,
+						...(typeof input.inUse === "string" ? { inUse: input.inUse } : {}),
+						favorites: prefs?.favorites ?? [],
+						recent: prefs?.recent ?? [],
+					}),
+					favorites: prefs?.favorites ?? [],
+					offers: value.offers,
+					withSpeed: value.withSpeed,
+					credits: value.credits,
+					...(problems.length ? { problems } : {}),
+				}
+			},
 			setFavorite: async (input: any) => {
 				const on = toggleFavorite(String(input.providerID), String(input.modelID), input.on)
 				// The rows carry no favourite flag, so the cache stays usable; the list is the only thing that moved.

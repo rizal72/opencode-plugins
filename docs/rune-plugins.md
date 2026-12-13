@@ -22,7 +22,15 @@ never ships it. No second repository and no second config are needed.
 
 Rune stable is not published yet. The converted halves stay local, symlinked from this repository into Rune's plugin folder, and are deliberately absent from npm. Do not publish a `rune/` folder before stable, and keep the Electron halves in their packages: the Electron client still loads `./gui-experimental`, and the old app remains downloadable until a cutover is announced.
 
-Stable will be a separate app with its own profile, `rune-opencode.stable`, so nothing carries over from the dev profile, including settings and trust. The first-run migration reads the Electron profile, not `rune-opencode`. When stable lands, recreate the symlinks under its `plugins/` folder, approve trust again, and expect settings to start fresh. Drop the Electron halves only when we decide the old channel no longer needs them. If an install command or a registry arrives, revisit the symlink step; the self-contained folder is the part that survives.
+Stable will be a separate app with its own profile, `rune-opencode.stable`, so nothing carries over from the dev profile, including settings and trust. The first-run migration reads the Electron profile, not `rune-opencode`. When stable lands, recreate the symlinks under its `plugins/` folder, approve trust again, and expect settings to start fresh. If an install command or a registry arrives, revisit the symlink step; the self-contained folder is the part that survives.
+
+**The Electron halves are frozen and go at the flip.** Rune is the client these plugins are written for from now
+on: no Electron half is changed or released again, and when Rune stable ships, `gui.tsx`, `dist/` and the
+`./gui-experimental` export leave every package, whatever the old app still loads. Until then a change to a server
+half made for Rune is released like any other when it only adds, a new RPC method beside the old ones: the
+Electron and terminal halves keep working on it, and a `rune/` folder taken from a clone then finds the server it
+needs on npm (oc-models-pro's `arranged`). A change that would break the Electron or terminal half waits for the
+flip.
 
 ## How Rune finds a plugin
 
@@ -80,6 +88,11 @@ agree on therefore lives twice, and changing one means changing the other: the b
 names (`budget.ts`), DeepSeek's peak windows and the `SIMULATE` switch (`peak.ts`), coffee's levels and their
 flags (`rpc.ts`). `SIMULATE` set on one half only makes the two disagree.
 
+**The exception is a server method that does the work.** oc-models-pro's sort and grouping are too large to
+keep twice, so its server half answers `arranged` with the list already drawn in order, and the Rune half
+only renders it (`docs/oc-models-pro.md`, *Rune half*). It costs a server release; it is the better shape
+whenever the logic is more than a few constants.
+
 ## Traps, measured
 
 - **`view.Memo` keys its own root.** A button that is a popover's anchor must sit one level below the memo's
@@ -107,6 +120,11 @@ flags (`rpc.ts`). `SIMULATE` set on one half only makes the two disagree.
 
 - **A new image per frame flickers.** `Images.FromSvg` decodes off the UI thread and the surface shows nothing
   until it lands, so a chart redrawn on every hover or scroll blinks. Draw changing graphics with boxes.
+- **A plugin's own icon does not draw inside a `ui.virtualList` row**: there the name resolves against the app's set
+  only, and an unknown name is a folder. The same `icons/<name>.svg` drew in the row pinned above the list and in
+  a `ui.segmented`. Inside a virtual list, use an app icon or a text glyph (models-pro's star is `★`).
+- **The app's icon set is not the Electron catalogue**: `star`, `star-filled` and `credit-card` are names there and
+  folders here. Take a name from a built-in Rune plugin, or ship an SVG.
 - **A plugin's own `.ts` file or a symlink to one is not loaded**: only `.js`, by `require("./name.js")`.
 - **`Date.toLocale*String` ignores the locale and `performance` does not exist.** `I18n.Date` and
   `I18n.Number` are the way, and they follow the interface language, not the system's.
@@ -145,5 +163,6 @@ list first.
 | `Layout.ResizeSide` on every open | tps-meter | a panel `width` that takes |
 | Tooltip as plain `help` text | tps-meter | `help` with rich content, or a stable `ui.tooltip` |
 | Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |
-| The composer's provider polled every second | budget | a signal for the composer's model |
+| Rune's favourites and recents read from a copy of its locked database | models-pro | a `Models` API for the picker's favourites and recents |
+| The composer's model polled every second | budget, models-pro | a signal for the composer's model |
 | Reads armed as delays, never intervals | every Rune half | an interval timer |

@@ -193,6 +193,46 @@ export function arrange(list: Row[], options: { inUse?: string; grouped: boolean
 	return sections
 }
 
+/** The lists a reader can ask for: everything, only what costs, or only what is starred. */
+export type Scope = "all" | "paying" | "favorites"
+
+/**
+ * Filter, sort and arrange in one call, for a client with no state of its own: the Rune window sends the
+ * table's settings and gets sections back. It is `arrange`'s order plus the three filters the desktop applied
+ * in its own memo, so a surface that draws the list does not re-derive them.
+ */
+export function arrangeFor(
+	list: Row[],
+	options: {
+		sort: SortKey
+		direction?: "asc" | "desc"
+		scope: Scope
+		grouped: boolean
+		inUse?: string
+		/** `providerID/modelID` the reader starred, in the window's own order. */
+		favorites?: string[]
+		/** `providerID/modelID` most recent first: the order "recent" reads. */
+		recent?: string[]
+	},
+): Section[] {
+	// A direction the reader asked for wins; otherwise every order reads the way it always has.
+	const sign = options.direction === undefined ? direction(options.sort) : options.direction === "asc" ? 1 : -1
+	const starred = new Set(options.favorites ?? [])
+	const kept = list.filter((row) => {
+		if (!row.enabled) return false
+		// The model in use stays whatever it costs or however starred: it is what every comparison is made
+		// against, and the payload is the one place a free or unstarred model in use would be lost.
+		if (options.scope === "paying" && isFree(row) && id(row) !== options.inUse) return false
+		if (options.scope === "favorites" && !starred.has(id(row)) && id(row) !== options.inUse) return false
+		return true
+	})
+	// Smaller is more recent, which is what `compare` reads; a row that is not in the list stays undefined
+	// and sorts last, in either direction.
+	const context: SortContext = { recent: new Map((options.recent ?? []).map((entry, index) => [entry, index])) }
+	const sorted = [...kept].sort((a, b) => compare(options.sort, a, b, context, sign))
+	return arrange(sorted, { inUse: options.inUse, grouped: options.grouped })
+}
+
 // Self-check: node plugins/oc-models-pro/rows.ts --self-check
 // Guarded: this module is also bundled into the desktop window, where `process` does not exist.
 if (typeof process !== "undefined" && process.argv?.[2] === "--self-check") {
