@@ -4,4 +4,6 @@ version = "0.1.0"
 # 1.15: Server.RpcAsync options.timeout.
 contract = "1.15"
 description = "The settings page for phone notifications when a turn ends"
+# 1.20 gates Server.RpcAsync behind server-write for installed plugins.
+capabilities = ["server-write"]
 entry = "init.js"

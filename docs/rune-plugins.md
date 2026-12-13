@@ -37,6 +37,12 @@ config, which is why it works there at all.
   forgets the trust given. Nothing on disk moves, and editing that database from outside is not supported.
 - **Trust is a hash of the whole folder**, so every edit asks "Enable plugin?" again. The development
   directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
+- **An installed plugin gets only the capabilities it declares.** From contract 1.20 a third-party plugin is
+  default-deny: `capabilities = [...]` in `plugin.toml` lists the privileged APIs it may call, and the trust
+  prompt shows them. `Server.RpcAsync` needs `server-write`, so every half that calls its server half declares
+  it; a half that only reads with GET (`Server.RequestAsync`, tps-meter) needs none. A 1.19 host accepts the key
+  and ignores it (measured on oc-git: the plugin loaded and drew), so declaring it ahead of the host costs
+  nothing.
 
 ## Developing: the one under work live, the others installed
 

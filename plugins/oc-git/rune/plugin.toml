@@ -5,4 +5,6 @@ version = "0.1.0"
 # Sessions, task.delay and Disposing are older; the RPC timeout option rides on ServerRequestOptions.
 contract = "1.15"
 description = "The repository's state as a composer pill: branch, the three counts, ahead and behind"
+# 1.20 gates Server.RpcAsync behind server-write for installed plugins.
+capabilities = ["server-write"]
 entry = "init.js"
