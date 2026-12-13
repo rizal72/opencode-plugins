@@ -57,7 +57,7 @@ open -a "OpenCode (Rune)" --args --plugin-dir <repo>/plugins/<name>/rune --plugi
 - **Quitting the window does not stop the server**, which is its own process: agent sessions and their
   subagents carry on and report to the session.
 
-- Rune's plugin documentation is in the app's own repository (its plugin-spec docs), not on opencode.ai.
+- Rune's plugin documentation is the plugin spec in the app's repository, `packages/desktop/crates/opencode-plugin-spec/docs/` in `anomalyco/opencode` (`writing-a-plugin.md`, `api.md`), not on opencode.ai. The contract version those pages name is the host's, so read it there rather than here.
 
 ## The rule: the same plugin, rewritten
 
