@@ -6,7 +6,7 @@ Its **CLI** is the path for the agent; the MCP server is optional, and the binar
 **`oc-donsetch`**, our plugin, which checks the binary's update once a day.
 
 **Read its help before using it, once per session.** Its flags and fallbacks change with every update: a default
-`fetch` can open a browser window of its own when a page walls, and `donsetch fetch --help` says how to stop it.
+`fetch` can open a browser window of its own when a page walls, and `donsetch fetch --help` says how to stop it. Here it is stopped twice: `browser.tier = "off"` in the toml, and `--tier2 off` in the `CORE.md` rule, because the toml can be reset by an update and a browser that opens takes the owner's focus.
 This record keeps what stays true (what it is, where the binary lives, how it is updated, the toml trap) and
 leaves the behaviour to the help.
 
