@@ -351,17 +351,21 @@ module.exports = plugin.defineWindow((ctx) => {
 	function toolbar() {
 		const typed = search.Text();
 		const tools = [
-			ui.box({ key: "search", grow: 1, minW: 120, maxW: 280 }, [
-				ui.field({
-					editor: search,
-					placeholder: "Search models",
-					size: "small",
-					icon: "magnifying-glass",
-					// The X belongs with the text it clears.
-					clearable: typed.length > 0,
-					w: "full",
-				}),
-			]),
+			// The field carries its own key, label and size, as oc-notify's fields do: wrapped in a bare box it
+			// drew and took the hover but not the click.
+			ui.field({
+				key: "search",
+				label: "Search models",
+				editor: search,
+				placeholder: "Search models",
+				size: "small",
+				icon: "magnifying-glass",
+				// The X belongs with the text it clears.
+				clearable: typed.length > 0,
+				// A fixed width, wide enough for the placeholder with the icon and not a point more: a field that
+				// grows takes the row and pushes the sort and the filters onto a second line.
+				w: 150,
+			}),
 			ui.button({
 				key: "sort-button",
 				// The arrow is a control's own reading, not decoration: only a column owns a direction.
@@ -506,7 +510,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		wide: true,
 		render: (view, props) => {
 			const theme = Theme.Current();
-			const rev = [BOOT, changed.Version(), theme.id, Theme.IsDark(), search.Text(), props.width, table.loaded, table.credits].join(":");
+			const rev = [BOOT, changed.Version(), theme.id, Theme.IsDark(), search.Version(), props.width, table.loaded, table.credits].join(":");
 			return view.Memo("models-pro", rev, () => drawPanel(rev));
 		},
 		onFocus: () => {
