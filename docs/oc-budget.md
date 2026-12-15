@@ -205,7 +205,7 @@ nowhere.
 | `balanceMicroCents` | the ledger, signed: it goes under when the request that crosses the end costs more than what is left |
 | `availableMicroCents` | *available credit*, the figure the console shows: the balance clamped at 0, and raised by a credit limit when the account has one |
 
-Measured 2026-10-26 on `go-2`: `balanceMicroCents: "-5076149"` (−$0.05) with `availableMicroCents: "0"`,
+Measured 2026-10-26: `balanceMicroCents: "-5076149"` (−$0.05) with `availableMicroCents: "0"`,
 and the console page reading `Available credit $0.00`. So a credit balance **can** be negative, by a few
 cents of prepaid overshoot; what cannot is the spendable credit. The panel shows the spendable credit, and
 `/budget` adds `(debt $0.05)` beside it when the ledger is under — the clamped figure would hide cents that
@@ -273,10 +273,10 @@ connected**, and `billing/status` answers `{"_tag":"Forbidden"}` for every other
 workspace must be read from the session — `GET /console/api/orgs/current` — and never guessed from a
 name list. Measured 2026-10-16, one token each:
 
-| login | `go` | `go-2` | `Personal` |
-|---|---|---|---|
-| Personal | Forbidden | Forbidden | `pay-as-you-go`, 0 |
-| go | **$12.84** | Forbidden | Forbidden |
+| login | `go` | `Personal` |
+|---|---|---|
+| Personal | Forbidden | `pay-as-you-go`, 0 |
+| go | **$12.84** | Forbidden |
 
 Two consequences:
 
@@ -598,6 +598,6 @@ recurs, the panel will name the failure instead of hiding it.
 
 ## Measured 2026-10-16
 
-- Go usage: account 1 (`sk-…`) 71%, reset 26 Oct; account 2 (`oc_sk_…`) 0%, reset 1 Nov.
+- Go usage: 71%, reset 26 Oct.
 - DeepSeek balance `$9.28`; OpenRouter `$3.22` of `$10.00` (used `$6.78`, month `$2.62`, regions
   `global`); Zen `$12.84` on workspace `go`.

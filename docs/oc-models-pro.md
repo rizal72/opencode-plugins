@@ -288,9 +288,9 @@ twice, and the two copies drifted the first time a filter was added. Groups are 
 labelled with the display name, so two providers that share a name stay two groups.
 
 A group header shows the provider first, the account in brackets: the host names an account-bound
-provider `<account> / <Provider>` (`go-1 / OpenCode`), and that order reads as if the account were the
-name. The swap happens only when both sides have text, so a provider with no account — or an odd name —
-is printed as it arrives, and an account switch (`go-2`) needs no code.
+provider `<account> / <Provider>`, and that order reads as if the account were the name. The swap
+happens only when both sides have text, so a provider with no account — or an odd name — is printed as
+it arrives, and an account switch needs no code.
 
 **The model in use is the exception: it is the first row, free or not.** The split is about prices, and
 the model in use is the state of the session, not a price to compare — so it is never buried in the
