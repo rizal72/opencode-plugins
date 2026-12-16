@@ -41,7 +41,7 @@ there moves the same level the terminal shows, because both ask the server rathe
 
 ## OpenCode (Rune)
 
-`rune/` puts the coffee cup in the session header with the four levels behind a click, as in the Electron app, and asks the
+`rune/` puts the coffee cup in the session header with the levels behind a click, as in the Electron app, and asks the
 same server, so the level you pick is the level the terminal shows. macOS only, like the plugin. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## How it works

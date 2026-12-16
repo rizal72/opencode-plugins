@@ -45,8 +45,7 @@ figures are (added, changed, untracked), plus the upstream when there is one.
 
 ## OpenCode (Rune)
 
-`rune/` draws the same pill above the composer: the label, the rows and the three counts, read from the server every
-three seconds. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+`rune/` draws the same pill above the composer: the label, the rows and the counts, polled from the server. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## How it works
 

@@ -64,7 +64,7 @@ exceptional step does not flatten the rest.
 
 ## OpenCode (Rune)
 
-`rune/` has the gauge in the header and the panel, `/tps` included, opening 360 wide. The chart is drawn with boxes,
+`rune/` has the gauge in the header and the panel, `/tps` included. The chart is drawn with boxes,
 since a redrawn image flickers in Rune, and the hover hint is plain text. Numbers and dates follow the interface
 language, where the Electron half followed the system's. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 

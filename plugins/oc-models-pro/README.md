@@ -54,8 +54,8 @@ The refresh re-reads Go's catalogue too, not just the table: the credit column f
 command palette. Sort from the menu or by clicking a column, `all` / `favorites` / `paying` scopes, provider groups, a
 search, and the model in use pinned above the list; a click switches model.
 
-Two things differ from Electron. The sort, filters and groups are done by the server half (a new `arranged` call,
-so this half needs **0.5.4 or newer**). And the favourites and the `recently used` order are **Rune's own**, read from
+Two things differ from Electron. The sort, filters and groups are done by the server half (its `arranged` call,
+so the server half must be recent enough to answer it). And the favourites and the `recently used` order are **Rune's own**, read from
 a copy of its database and never written: the star is shown, not clicked, and a favourite is set with `⌘F` in Rune's
 own model picker. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 

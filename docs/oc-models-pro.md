@@ -234,8 +234,8 @@ icons with their meaning as the tooltip: a list, a star, a dollar, and a folder 
 
 **What is not ported**: the clickable star, the drag detection on the panel's edge (the shortcut opens the panel at
 `PANEL_WIDTH`, the width where the columns sit with hardly a name cut, re-applied until the region takes it, as
-tps-meter does, at each opening and each selection of the tab, so another panel's width is not inherited; a drag
-holds until then), and the container-query column
+tps-meter does, at each opening and each selection of the tab, so another panel's width is not inherited; a drag made
+after the width has settled holds until then), and the container-query column
 cascade (fixed column widths, the name takes what is left).
 
 ## When the panel is narrow

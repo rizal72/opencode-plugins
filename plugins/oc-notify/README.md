@@ -69,7 +69,7 @@ that did, and the notification's body ends with `config error`: a typo must not 
 ## OpenCode (Rune)
 
 The notifications come from the server half, which needs nothing new. `rune/` is only the settings page, with the same
-four choices and the same saving rules. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+choices and the same saving rules. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
 
 ## Update
 

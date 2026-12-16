@@ -201,20 +201,21 @@ has no server half, so Rune loads this folder alone: `init.js` (header figure, p
 a threshold or a formula is made in both files.
 
 **There is no client-side message API**, so `data.js` reads the server over HTTP through
-`Server.RequestAsync`. The engine gives a script 250 ms per entry and a 64 MB heap, and a hundred messages are
-about 600 KB of JSON, which shapes everything here:
+`Server.RequestAsync`. The engine caps a script's time per entry and its heap, and messages are large JSON,
+which shapes everything here:
 - A message is reduced to a slim record (id, type, times, tokens, model, and the times of reasoning parts only)
   as each page arrives, never after the whole history is in memory.
-- The first read pages 200 at a time up to 2,000, as `gui.tsx` does. Later reads are incremental: the newest
+- The first read goes page by page (`PAGE`) up to a ceiling (`MAX`), as `gui.tsx` does. Later reads are
+  incremental: the newest
   pages are merged by id until one page holds only messages already stored and closed, so a step that was open
   and is now closed is overwritten. A revert that appears, moves or is confirmed resets the store to a full
   read, because the messages it removed are not reported as removed.
 - The poll skips the read while `Session.messagesVersion` and `Session.version` are unchanged, but trusts
-  that for 30 s at most. Whether a revert moves either one is not documented (`Session` has no revert field),
-  so a revert can take up to those 30 s to show; `Session.version` is in the test because it moves with any
+  that no longer than `TRUST_MS`. Whether a revert moves either one is not documented (`Session` has no revert field),
+  so a revert can take that long to show; `Session.version` is in the test because it moves with any
   change of the session.
-- The header reads the ten newest messages every 5 s, as before, and prefers the panel's figure while the panel
-  is open.
+- The header reads only the newest messages (`HEADER_PAGE`), on its own cadence (`HEADER_REFRESH_MS`), as
+  before, and prefers the panel's figure while the panel is open.
 
 **The chart is boxes, not an image.** Every bar is a `ui.box` pinned in a clipped box, the two dashed lines
 are rows of small boxes, and an image-less `ui.surface` on top carries the pointer and the wheel (`x`, `dx`;
@@ -231,14 +232,14 @@ its right edge or to be moved by the plugin.
   and `7.556.905` there. Counts of steps and models also take the separator; `gui.tsx` writes them bare.
 - The hover time has no seconds, and the axis writes "Dec 9, 2:45 PM" instead of the numeric short form,
   because `I18n.Date` has no such styles.
-- The header's hint is the app's own, three lines of plain text: it cannot colour a slow TTFT red. The figure
+- The header's hint is the app's own, plain text: it cannot colour a slow TTFT red. The figure
   and the glyph still do.
 - The wheel over the chart pans the chart and never the panel; there is no native scrollbar.
 - A server that is not live asks nothing and shows nothing new: the header keeps its last figure, and a panel
   with no reading yet keeps saying it is reading, where `gui.tsx` would report the failed request.
-- The panel is set to 360 every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
+- The panel is set to `PANEL_WIDTH` every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
   since declaring a width did not take. The width belongs to the side region, so the other tabs see it too.
   The first showing after a launch can land before the region takes a width and Rune signals nothing when it
-  does, so after applying it the plugin reads `Layout.SideWidth()` back every 100 ms and repeats the call until
-  it holds for two reads, at most 1.5 s. A drag made after that is not fought. A brief jump from the previous
-  width to 360 on that first showing remains.
+  does, so after applying it the plugin reads `Layout.SideWidth()` back on a short step (`WIDTH_STEP_S`) and repeats the call
+  until the width holds, giving up after `WIDTH_TRIES`. A drag made after that is not fought. A brief jump from
+  the previous width on that first showing remains.

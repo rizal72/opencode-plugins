@@ -77,7 +77,7 @@ ln -s "$PWD/plugins/oc-git/rune" "$HOME/Library/Application Support/rune-opencod
 
 Rune reads its plugin folders at launch, so reopen the app; it asks once per plugin whether to enable it, and lists
 what the plugin may do (`server-write`, for the ones that talk to their server half). A change to a folder asks
-again. `oc-models-pro`'s Rune half needs its server half at 0.5.4 or newer. This is the provisional way: when
+again. `oc-models-pro`'s Rune half needs a server half that answers its `arranged` call. This is the provisional way: when
 OpenCode installs plugins in one step, this section is replaced by it.
 
 ## Update
