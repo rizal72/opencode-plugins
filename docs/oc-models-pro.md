@@ -233,8 +233,9 @@ out of line; there is no dot for the model in use, because the pinned row alread
 icons with their meaning as the tooltip: a list, a star, a dollar, and a folder for the provider groups.
 
 **What is not ported**: the clickable star, the drag detection on the panel's edge (the shortcut opens the panel at
-a fixed 548 pt, the width where the columns sit with hardly a name cut, re-applied until the region takes it, as
-tps-meter does; a drag holds until the next opening), and the container-query column
+`PANEL_WIDTH`, the width where the columns sit with hardly a name cut, re-applied until the region takes it, as
+tps-meter does, at each opening and each selection of the tab, so another panel's width is not inherited; a drag
+holds until then), and the container-query column
 cascade (fixed column widths, the name takes what is left).
 
 ## When the panel is narrow

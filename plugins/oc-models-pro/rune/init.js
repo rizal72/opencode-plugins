@@ -7,8 +7,8 @@ const ui = require("@opencode/ui");
 // --- from gui.tsx: the cadence, the timeout and the width.
 const REFRESH_MS = 5 * 60 * 1000;
 const RPC_TIMEOUT_S = 15;
-// The width the panel opens at, every time: the owner's chosen width, where the table's columns sit with
-// hardly a name cut. A drag still works until the next opening.
+// The width the panel takes each time it is opened or its tab selected: the owner's chosen width, where the
+// table's columns sit with hardly a name cut. A drag holds until then.
 const PANEL_WIDTH = 548;
 // How long the width is watched after an opening: a first showing can land before the side region takes a
 // width, and Rune offers no signal for when it does (tps-meter's fitWidth).
@@ -110,6 +110,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	let failure;
 	let busy = false;
 	let seq = 0;
+	// The pending width check, see fitWidth().
+	let widthTimer;
 	let sort = "effective";
 	let direction = "asc";
 	let scope = "all";
@@ -514,6 +516,9 @@ module.exports = plugin.defineWindow((ctx) => {
 			return view.Memo("models-pro", rev, () => drawPanel(rev));
 		},
 		onFocus: () => {
+			// Each time the tab is selected the width is this plugin's again, as in tps-meter: another panel
+			// may have left the region at its own.
+			fitWidth();
 			setInUse(keyOf(Composer.Model()));
 			load(false);
 		},
@@ -521,7 +526,6 @@ module.exports = plugin.defineWindow((ctx) => {
 
 	// The width is applied at once, then read back every 100 ms until it holds for two reads in a row, so a
 	// call the region ignored (its first showing) is repeated, and a drag made later is not fought.
-	let widthTimer;
 	function fitWidth() {
 		if (widthTimer) widthTimer.cancel();
 		widthTimer = undefined;

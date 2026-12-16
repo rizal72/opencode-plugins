@@ -131,7 +131,8 @@ whenever the logic is more than a few constants.
 - **A `ui.surface` with no image still receives the pointer and the wheel**, in its own coordinates; the pointer
   leaving is not on it, it is the parent's `onHover` with `entered: false`.
 - **A rich `ui.tooltip` around a memoised button vanished after its first showing**; the `help` prop did not.
-- **`AddPanel`'s `width` did not set the side region's width**: call `Layout.ResizeSide` when opening.
+- **`AddPanel`'s `width` did not set the side region's width**: call `Layout.ResizeSide` when opening, and again
+  in `onFocus`: the region is shared, so a tab selected after another panel inherits that panel's width.
 - **A pointer or wheel handler that changes state must fire the signal**, and the memo's version must hold
   everything drawn, or the figure freezes; one that includes a value changing every frame redraws for nothing.
 - **`UiJustify` takes `"between"`, not CSS's `"space-between"`.** An invalid value does not throw in the
