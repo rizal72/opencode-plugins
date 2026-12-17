@@ -29,23 +29,18 @@ opencode plugin check     # which of the installed packages are behind
 opencode plugin update    # apply them, and let the server reload
 ```
 
-Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
-count appears in a pill above the composer, with the update one click away.
+Or follow `@latest`, which OpenCode updates by itself.
 
 ## TUI
 
 A block in the sidebar. While the repository is dirty the three counts also appear in the prompt footer,
 where a narrow window has no sidebar left.
 
-## GUI (Electron, frozen)
+## Desktop
 
-A pill above the composer, with the whole state in its label: `desktop +0 ±1 ?1`, then `↑1` / `↓2` at the
-end only when there is something to push or pull. A zero there says nothing. Its rows spell out what the
-figures are (added, changed, untracked), plus the upstream when there is one.
-
-## OpenCode (Rune)
-
-`rune/` draws the same pill above the composer: the label, the rows and the counts, polled from the server. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+`gui/` draws the same pill above the composer: the label, the rows and the counts, polled from the server. It
+installs in one step with the package: `opencode plugin add @rizal72/oc-git`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+after each update of the package.
 
 ## How it works
 

@@ -159,13 +159,13 @@ That makes the two copies deliberately different, for **every** TUI plugin, now 
 Measured 2026-10-25: `@rizal72/oc-coffee@0.1.0` from npm failed with `Cannot find package 'react'` on
 OpenCode 2.1.4; the compiled `tui.js` built by this recipe resolves its imports to host-provided modules.
 
-**A GUI half ships compiled too**, and for a stronger reason: a plugin window has no bundler and no
-TypeScript, so `./gui-experimental` may only point at a prebuilt CommonJS file. `scripts/build-gui.mjs`
-writes `plugins/<name>/dist/gui-experimental.cjs` for every package with a `vite.config.ts`; the directory
-is git-ignored here, like `tui.js`. The published manifest therefore keeps `dist` in the rewritten `files` — dropping
-it publishes an export pointing at nothing — and it is copied into the staged tree, because a generated
-file in the published package is the point. A change to that bundle alone counts as content: the
-version gate watches `dist/` and `package.json`, or npm would keep serving the old half.
+**A GUI half ships as its folder, unbuilt.** A desktop half is a Psychoscript folder, `plugins/<name>/gui/`:
+`plugin.toml`, CommonJS `init.js` and any `icons/*.svg`. The package export `./gui-experimental` points at
+`./gui/plugin.toml`, and `files` lists `gui`, so npm carries the same folder that runs from a checkout: no
+build step, no generated bundle. The folder counts as content: `scripts/preflight.sh` no longer exempts it, so a
+change there needs a version bump. The guide is https://opencode.ai/docs/build/plugins/gui. The Electron halves
+(`gui.tsx`, `vite.config.ts`, `dist/`, `scripts/build-gui.mjs`, `scripts/hooks/`) are deleted; their
+record is `docs/archive/gui-plugins.md`.
 
 Reported upstream on 2026-10-25, as a comment on the issue that already tracks it — *tui: support reactive
 external TSX plugins in packaged CLI*, #39986 — with the published package as the case and the compiled
@@ -175,14 +175,13 @@ entry as the workaround.
 
 `main` holds what a developer writes; the workflow turns it into a package on the way out.
 
-- **Nothing generated can be committed by accident.** `tui.js` and `dist/` are git-ignored and
-  `check-source` refuses a `tui.js` beside its `tui.tsx`, so the repository cannot hold a half nobody can
-  edit.
+- **Nothing generated can be committed by accident.** `tui.js` is git-ignored and `check-source` refuses a
+  `tui.js` beside its `tui.tsx`, so the repository cannot hold a half nobody can edit.
 - **The gate runs before the commit, not after.** `scripts/preflight.sh` refuses a package whose content
   moved while its version did not. The exemption is an allowlist: a `*.md`, a `*.test.ts` or a
-  `*.test.tsx` at the package root, or anything under `rune/` (the `files` whitelist never packs it),
-  changes nothing that runs and nothing imports, so it travels with the next version of that package and
-  needs no release now. The workflow cannot do that job: by the time it
+  `*.test.tsx` at the package root changes nothing that runs and nothing imports, so it travels with the
+  next version of that package and needs no release now. A `gui/` folder is never exempt: it ships, so a
+  change there needs a version bump like any other code. The workflow cannot do that job: by the time it
   sees the push, npm may already be behind, and the mistake reads as a bug that was fixed. The same gate installs the lock with
   `npm ci --dry-run`: the workflow's first step is a real `npm ci`, which stops dead on a lock that does
   not satisfy it — what an install run with `--legacy-peer-deps` leaves behind, since that flag prunes the
@@ -223,7 +222,9 @@ here on one count: it trades a build step for hand-written trees, and our halves
 - **`files` is a whitelist.** Without it the tarball carries `types/shims.d.ts`, the root `tsconfig.json` and
   anything else lying in the directory.
 - **`exports` is the host's contract**, not npm's: the entry names (`index`, `tui`, `rpc`) are what the
-  plugin loader resolves, and a package that renames them does not load.
+  plugin loader resolves, and a package that renames them does not load. A package with a GUI half also
+  exports `./gui-experimental` pointing at `./gui/plugin.toml` and lists `gui` in `files`; otherwise an
+  installed plugin has no desktop half.
 - **`repository` stays out**, public repository or not: the package page needs no second link, and the one
   that points people at the sources is the post. `homepage` likewise.
 - **A `README.md` in the package directory**: it is the npm page, and for a plugin it is the only
@@ -237,10 +238,10 @@ path we take: a push is. Keep `npm publish --dry-run` for reading the package: t
 directory, is what ships — and for a TUI plugin it shows the *source* shape, since the workflow rewrites
 `exports` and `files` on the way out.
 
-**Before the bump, one reading**: the app release that prompted it may have changed the GUI SDK, so the
-workarounds we carry need a look — `docs/gui-plugins.md`, *Provisional by design*. A workaround whose
-reason is gone is a deletion, and a shape that moved is a shim to rewrite before a version goes out, not
-after.
+**Before the bump, one reading**: the app release that prompted it may have changed the Psychoscript
+contract, so the workarounds we carry need a look: `docs/rune-plugins.md`, *Workarounds to retire*. A
+workaround whose reason is gone is a deletion, and a shape that moved is a shim to rewrite before a version
+goes out, not after.
 
 ## What publishing measured
 
@@ -301,7 +302,7 @@ In place since 2026-10-24. The push happens from `main` only — the work branch
 1. `repository.url` in every published `package.json`, exactly `rizal72/opencode-plugins` — npm refuses
    to publish from a workflow when the two disagree.
 2. `.github/workflows/publish.yml`: on a push to `main` and on `workflow_dispatch`, `id-token: write`,
-   `contents: write` (the release step makes a tag), Node 24, then `npm ci`, `check:ci`, the two builds and
+   `contents: write` (the release step makes a tag), Node 24, then `npm ci`, `check:ci`, the TUI build and
    the manifest rewrite before the publish loop, and the release after it.
 3. A trusted publisher per package on npmjs.com (user `rizal72`, repository `opencode-plugins`, workflow
    `publish.yml`, **`npm publish` allowed** — `npm stage publish` is always allowed and is not a switch).
@@ -411,8 +412,8 @@ failure below.
 plugin: the client compiled a `.tsx` from `node_modules` with the wrong JSX runtime and the plugin stopped
 existing. No `.tsx` in the tarball, no such error — the compiled half is the rule, not a workaround.
 
-The GUI halves cannot be tested this way: they need the app window. `dist/gui-experimental.cjs` is checked
-for parsing and for being exported as `./gui-experimental`, and the first user with the app is its real
+The GUI halves cannot be tested this way: they need the desktop app window, which loads a Psychoscript folder
+only from a plugin of the global config and only from its local server. The first use in the app is their real
 test.
 
 ## Versions, and the way back

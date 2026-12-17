@@ -25,11 +25,11 @@ times has this shipped, and when" without a changelog file to keep, and it is wr
 nothing extra to run. Only versions that actually reached the registry get a row, and nothing older was
 backfilled.
 
-**The repository holds sources, the registry receives a package.** `tui.tsx` and `gui.tsx` are what we write;
-the workflow compiles them, points `./tui` at `tui.js` and rewrites the whitelist so no `.tsx` ships. That is
-not tidiness: OpenCode compiles a `.tsx` from `node_modules` with the wrong JSX runtime and the plugin stops
-existing — a user hit exactly that on 2026-10-25, and the whole compile step in CI exists to make it
-impossible.
+**The repository holds sources, the registry receives a package.** `tui.tsx` is what we write; the workflow
+compiles it, points `./tui` at `tui.js` and rewrites the whitelist so no `.tsx` ships. That is not tidiness:
+OpenCode compiles a `.tsx` from `node_modules` with the wrong JSX runtime and the plugin stops existing — a
+user hit exactly that on 2026-10-25, and the whole compile step in CI exists to make it impossible. A desktop
+half is the Psychoscript folder `gui/`, which ships as it is: no build step and no rewrite.
 
 The gate that a push cannot give is local, because it must run *before* the commit reaches GitHub:
 `scripts/preflight.sh` refuses a package whose content moved while its version did not. Skipping it leaves

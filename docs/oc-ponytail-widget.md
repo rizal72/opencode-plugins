@@ -1,8 +1,8 @@
 # oc-ponytail-widget — the record
 
 **Status: not maintained.** The owner no longer uses ponytail, so nothing here is exercised any more. It keeps
-working on the terminal and the Electron app; no Rune half is written and none is planned. No notice on npm:
-it harms nobody who still uses it.
+working on the terminal; the package is frozen as published for the retired Electron app, with no GUI half on
+2.6 and none planned. No notice on npm: it harms nobody who still uses it.
 
 The ponytail level in the prompt footer, **to the right of the coffee cup**: `󱗁 full`. The glyph carries the
 level's colour — `off` dim, `lite` yellow, `full` green, `ultra` red — and the level word stays dim and
@@ -16,11 +16,7 @@ does stop between turns while the level does not. pi never blinked either: its p
 key (`externalStatusKey` in `pi-footer.json`), not a lighting badge. So the colour now says which level is
 in force, which is the fact this widget exists to report, and the cup keeps saying whether work is running.
 
-On the desktop the same level is a **pill in the composer row**, at `order` 6, showing the level word alone,
-with the four levels as the rows behind it: the pill is
-the selector the terminal never had. The icon is `glasses`: the icon set has neither a horse nor a
-ponytail, and the horse was a Nerd Font stand-in. A click writes the state file, so the pill and
-`/ponytail lite` produce the same state, and both surfaces read it back.
+The Electron desktop pill is history: see `docs/archive/gui-plugins.md`.
 
 **`full` is shown, not assumed**: with neither file configured the widget shows `full`, because `full` is
 the level the package itself would run. An earlier rule (2026-10-22) hid both surfaces in that case,
@@ -58,7 +54,7 @@ half (`index.ts`). The badge asks it over `rpc.ts` instead of reading the files 
 renderers, so the two surfaces cannot drift.
 
 1. `~/.config/opencode/.ponytail-active` — `readMode()` in `.opencode/plugins/ponytail.mjs`: the state
-   file, plain text, the word alone. This plugin writes it from the desktop pill.
+   file, plain text, the word alone. This plugin never writes it now; the retired Electron pill did.
 2. `PONYTAIL_DEFAULT_MODE` — the first thing `getDefaultMode()` looks at in `hooks/ponytail-config.js`
 3. `~/.config/ponytail/config.json` → `defaultMode` — the one file pi and OpenCode share; read only here
 4. `full` — the package's hardcoded last resort
@@ -73,11 +69,10 @@ The four levels are `off`, `lite`, `full`, `ultra`; `review` exists only inside 
 persisted, so it can never come out of these files. Both paths sit under `$XDG_CONFIG_HOME` when that is
 set, resolved exactly as the package resolves them.
 
-The state file is ours to write as well, from the desktop pill: `~/.config/opencode/.ponytail-active`,
-plain text, the word alone, no trailing newline (the format `/ponytail` writes — measured 2026-10-27).
-The shared config is **read only** now: it is the package's default, and editing it would have moved pi's
-level too. Both surfaces read the same chain, so the pill and the badge can never disagree about what is
-on disk.
+The state file is the format `/ponytail` writes (measured 2026-10-27), and the retired Electron pill wrote
+it too: `~/.config/opencode/.ponytail-active`, plain text, the word alone, no trailing newline. The shared
+config is **read only** now: it is the package's default, and editing it would have moved pi's level too. The
+terminal reads the same chain.
 
 `PONYTAIL_DEFAULT_MODE` is deliberately **not** consulted: the package documents it as the variable to
 avoid, because it outranks the config file and silently defeats `/ponytail default`. Adding it to the
@@ -85,9 +80,9 @@ chain is three lines if that ever changes.
 
 **The level is polled, not announced**: the badge used to re-read it when a run started, by subscribing to
 `session.execution.*` — names the TUI bus stopped emitting, which left the badge reading a stale level.
-Both surfaces now ask on a clock — 2 s, the cup's cadence — and nothing else: no run state,
-no `session.status`, no event name left to rot. A level set with the pill shows in the
-terminal within two seconds, and vice versa.
+The badge asks on a clock — 2 s, the cup's cadence — and nothing else: no run state,
+no `session.status`, no event name left to rot. A level set with `/ponytail` shows in the terminal within
+two seconds.
 
 ## Installed or not
 
@@ -107,8 +102,8 @@ as one that is not there.
   user's, and it becomes valid again the moment the package is installed.
 
 Why nothing rather than a word: `off` is a level the package applies, so a badge reading `off` for a missing
-package would say the same thing for two different situations. Same reason on the desktop, where a pill
-would additionally offer four rows that write a file no package reads.
+package would say the same thing for two different situations. Same reason on the retired desktop pill, which
+would additionally have offered four rows that write a file no package reads.
 
 ## The server half
 
@@ -129,17 +124,8 @@ never moved again. Until the first answer nothing is drawn, which beats naming a
 
 ## Desktop half
 
-A `ComposerPill`: `glasses` and the level word alone (`full`), `order` 6. The icon carries the level's colour,
-the same table as the terminal — `off` takes
-none, `lite` warning, `full` success, `ultra` danger — because the pill contract has exactly three tones
-and `off` is not a warning, it is nothing. The four levels are the rows, the one in force carrying a
-**green check** — a state, not a label, so it is coloured like the capsule. A click writes the state file
-and the pill updates from the answer, not from the click.
-
-The window polls every 2 s, like the cup: the level is a file, `/ponytail` writes it from outside, and
-nothing tells the window otherwise. A read in flight never overrides a click — the click's answer is the
-newer one — and while ponytail is installed the pill always has a level to show, `full` included. With it
-missing the pill is not drawn at all (*Installed or not*), so no row can write a state nothing applies.
+The Electron desktop pill is history: its record is `docs/archive/gui-plugins.md`. The package has no GUI half
+on 2.6.
 
 ## Publishing
 

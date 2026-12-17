@@ -1,49 +1,61 @@
 # Rune plugins: the record
 
-OpenCode (Rune) is a second desktop client, written in Rust, with its own plugin surface. Our server halves run
-on it unchanged. Our GUI halves do not: it never loads `./gui-experimental`, and says nothing when it skips
-one. So a plugin that wants a figure there carries a **third GUI half**, written for Rune.
+OpenCode 2.6 replaced the Electron desktop app with a native one, OpenCode on Rune. The server halves run on it
+unchanged, and the terminal halves draw there as before. A desktop half is now a **Psychoscript folder**,
+`plugins/<name>/gui/`: `plugin.toml`, a CommonJS `init.js`, and any `icons/*.svg` it draws. The package
+export `./gui-experimental` points at `./gui/plugin.toml`, `files` names `gui`, and the app loads it from
+the installed package. The official guide is https://opencode.ai/docs/build/plugins/gui. The 2.6 server skips a
+legacy Electron `.cjs` bundle with the warning "legacy Electron .cjs GUI bundle is no longer supported": the
+Electron surface and its traps are history, in `docs/archive/gui-plugins.md`.
 
-## One package, two artefacts
+## One package, the GUI folder
 
-A plugin keeps its package directory and gains a `rune/` folder beside the other halves:
+A plugin keeps its package directory and carries its GUI half in a `gui/` folder beside the other halves:
 
 ```
 plugins/oc-budget/
-  index.ts  tui.tsx  gui.tsx  dist/     Electron, terminal, server
-  rune/plugin.toml  rune/init.js        Rune
+  index.ts  tui.tsx             server, terminal
+  gui/plugin.toml  gui/init.js  desktop
 ```
 
-Neither client reads the other's files: Rune takes only a folder with a `plugin.toml`, Electron and the
-terminal read `package.json` and its exports. The `files` list of each package leaves `rune/` out, so npm
-never ships it. No second repository and no second config are needed.
+The terminal reads `package.json` and its exports; the desktop app loads the folder `./gui-experimental` points
+at, which ships because `files` lists `gui`. No second repository and no second config are needed.
 
-## Until the stable flip
+## Installing and publishing
 
-Rune stable is not published yet. The converted halves stay local, symlinked from this repository into Rune's plugin folder, and are deliberately absent from npm. Do not publish a `rune/` folder before stable, and keep the Electron halves in their packages: the Electron client still loads `./gui-experimental`, and the old app remains downloadable until a cutover is announced.
+The desktop half needs OpenCode 2.6 or later, the first release that loads a `plugin.toml` export; the API
+version it targets is the `contract` key of its `gui/plugin.toml`. A plugin installs in one step,
+`opencode plugin add @rizal72/<name>`, the same on macOS, Windows and Linux. The desktop app then asks to
+enable the plugin, again after each update, listing where it comes from and the capabilities it requests: ours declare `server-write`,
+needed for `Server.RpcAsync`. No symlink and no profile folder are involved. The app loads GUI parts only from
+the plugins of the global config (`~/.config/opencode/opencode.json` or `.jsonc`) and only from its local
+server, not from a remote one.
 
-Stable will be a separate app with its own profile, `rune-opencode.stable`, so nothing carries over from the dev profile, including settings and trust. The first-run migration reads the Electron profile, not `rune-opencode`. When stable lands, recreate the symlinks under its `plugins/` folder, approve trust again, and expect settings to start fresh. If an install command or a registry arrives, revisit the symlink step; the self-contained folder is the part that survives.
+From a checkout, put the package directory's absolute path in the global config's `plugins`; the export resolves
+the same way. A plugin folder placed in the app profile's own `plugins/` folder takes precedence over the package
+with the same id (`rune-opencode/plugins/` for OpenCode Dev, `rune-opencode.stable/plugins/` for OpenCode),
+so a leftover symlink from the retired install route must be removed or it hides the published
+version. The symlink route itself is retired: it worked while the halves were local and unpublished, and the
+package now carries the folder.
 
-**The Electron halves are frozen and go at the flip.** Rune is the client these plugins are written for from now
-on: no Electron half is changed or released again, and when Rune stable ships, `gui.tsx`, `dist/` and the
-`./gui-experimental` export leave every package, whatever the old app still loads. Until then a change to a server
-half made for Rune is released like any other when it only adds, a new RPC method beside the old ones: the
-Electron and terminal halves keep working on it, and a `rune/` folder taken from a clone then finds the server it
-needs on npm (oc-models-pro's `arranged`). A change that would break the Electron or terminal half waits for the
-flip.
+**The Electron halves are gone.** OpenCode 2.6 no longer loads them, and `gui.tsx`, `vite.config.ts`, `dist/`,
+`scripts/build-gui.mjs`, `scripts/hooks/` and the `createEffect`/`createKeyed` rule in `check-source` are
+deleted. `oc-plugin-updates` and `oc-ponytail-widget` are frozen as published: Electron-only, with no GUI half
+on 2.6. A change to a published `gui/` folder ships, so it needs a version bump; the six packages with a GUI
+half get a minor release for the move.
 
 ## How Rune finds a plugin
 
-Not through `opencode.jsonc`. It scans folders, once, at launch, and loads each one that holds a
-`plugin.toml`: its data directory's `plugins/`, an `plugins-override/` that replaces a built-in of the same
-id, and a directory named on the command line for development. The server half is still loaded from our
-config, which is why it works there at all.
+Through the global config, not through scanning a profile folder: install with `opencode plugin add` or name
+the package's path in the global config, and the desktop app asks once to enable the plugin. A development
+directory can still be passed on the command line.
 
-- **Installing is putting the folder there**, by symlink so the code stays in this repository. Removing the
-  symlink uninstalls.
 - **The switch in Settings is not a config line.** It writes an override into the app's own database and
   forgets the trust given. Nothing on disk moves, and editing that database from outside is not supported.
-- **Trust is a hash of the whole folder**, so every edit asks "Enable plugin?" again. The development
+- **Trust is a hash of the whole folder**, so every edit asks "Enable plugin?" again. Measured on the six halves
+  loaded from the checkout: bumping `version` in each `plugin.toml`, and nothing else, brought the prompt back for
+  all six in the open window, with no restart and no reload. A release always moves that version
+  (`scripts/release.sh`), so every user re-approves the plugin after every update. The development
   directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
 - **An installed plugin gets only the capabilities it declares.** From contract 1.20 a third-party plugin is
   default-deny: `capabilities = [...]` in `plugin.toml` lists the privileged APIs it may call, and the trust
@@ -55,29 +67,32 @@ config, which is why it works there at all.
 ## Developing: the one under work live, the others installed
 
 The development directory option takes **one path**, and it **adds** to what is installed rather than
-replacing it: the development path, the overrides and the installed folder are all scanned, and for one id the
+replacing it: the development path, the overrides and the installed folder are all read, and for one id the
 development copy wins over the installed one. So the other plugins stay on screen while one is being written.
 
 ```sh
-open -a "OpenCode (Rune)" --args --plugin-dir <repo>/plugins/<name>/rune --plugin-hot
+open -a "OpenCode Dev" --args --plugin-dir <repo>/plugins/<name>/gui --plugin-hot
 ```
 
 - **Quit the app first**: the arguments reach only a new process.
 - **The folder and its `plugin.toml` must exist at launch.** Plugins are scanned then and only then, with or
   without hot reload: a folder created later needs one more launch. After that a save reloads it.
-- **Point at the real `rune/` folder.** A symlink inside a folder of plugins was not measured to reload on save.
-- **Several plugins under edit at once**: install them all by symlink and reopen after each batch; each
-  reopening asks for trust again.
+- **Point at the real `gui/` folder.** A symlink inside a folder of plugins was not measured to reload on save.
+- **Several plugins under edit at once**: the others stay installed from their package paths; reopen after each
+  batch, and each reopening asks for trust again.
 - **Quitting the window does not stop the server**, which is its own process: agent sessions and their
   subagents carry on and report to the session.
 
-- Rune's plugin documentation is the plugin spec in the app's repository, `packages/desktop/crates/opencode-plugin-spec/docs/` in `anomalyco/opencode` (`writing-a-plugin.md`, `api.md`), not on opencode.ai. The contract version those pages name is the host's, so read it there rather than here.
+- The plugin documentation is the official guide at https://opencode.ai/docs/build/plugins/gui and the spec in
+  the app's repository, `packages/desktop/crates/opencode-plugin-spec/docs/` in `anomalyco/opencode`
+  (`writing-a-plugin.md`, `api.md`). The contract version those pages name is the host's, so read it there
+  rather than here.
 
 ## The rule: the same plugin, rewritten
 
-The Rune half behaves **and looks** like the Electron half. Only the language changes: Solid and CSS become
-Rune's CommonJS and its declarative `ui.*`. Business logic keeps its names and values, so a diff by eye
-against `gui.tsx` works: refresh cadence, retry, thresholds, tones, label text, popover order.
+The Rune half carries the same logic and labels as the half it replaces on the desktop. Only the language
+changes: Solid and CSS become Rune's CommonJS and its declarative `ui.*`. Business logic keeps its names and
+values, so refresh cadence, retry, thresholds, tones, label text and popover order match the record.
 
 What is not ported is the workaround, not the intent: CSS strings, DOM measurements, a hand-written tooltip,
 a hand-drawn ring. Rune has primitives for them (progress circle, popover, hover group), and where it gives
@@ -107,8 +122,6 @@ whenever the logic is more than a few constants.
   cost was a budget and a git pill frozen on their first reading.
 - **A guard held across an async read needs a deadline.** A read that never settles would otherwise stop the
   polling for good; the guard releases after twice the request's timeout.
-- **The symlinks follow the checkout.** A branch without the `rune/` folders leaves them dangling, and Rune
-  skips both plugins without saying so.
 - **With Rune open, `check-sdk` reads Rune's own server**, a development version, and fails although the SDK
   matches the app.
 - **Rune's diff engine does not see untracked files**, so it cannot stand in for the poll that counts them.

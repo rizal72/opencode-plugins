@@ -20,9 +20,9 @@ Or by hand, one line in `~/.config/opencode/opencode.jsonc`:
 "plugins": ["@rizal72/oc-notify"]
 ```
 
-The settings page lives in the GUI half, which ships compiled in the package: nothing to build. A checkout
-loaded by path is the exception: build `dist/` once with `node scripts/build-gui.mjs oc-notify`. Without
-the bundle the plugin still notifies, and the file below is the whole interface.
+The settings page lives in the `gui/` Psychoscript folder, which ships in the package: nothing to build,
+from npm or a checkout. Without a desktop app the plugin still notifies, and the file below is the whole
+interface.
 
 Then, on the phone: install **ntfy** from the App Store or Google Play, allow its notifications, and subscribe
 to the topic you put in the configuration below. Under *Settings → Instant notifications* leave the default
@@ -66,17 +66,17 @@ The file is read at every turn end and on every `rpc` call, so an edit applies a
 file, no channel: the absence of the file is the switch. A file that does not parse keeps the last settings
 that did, and the notification's body ends with `config error`: a typo must not look like a quiet agent.
 
-## OpenCode (Rune)
+## Desktop
 
-The notifications come from the server half, which needs nothing new. `rune/` is only the settings page, with the same
-choices and the same saving rules. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+The notifications come from the server half, which needs nothing new. `gui/` is only the settings page, with the same
+choices and the same saving rules. It installs in one step with the package: `opencode plugin add @rizal72/oc-notify`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+after each update of the package.
 
 ## Update
 
 V2 applies an update by itself only to a package that names what to follow (`@latest`, a range, a `#branch`), from OpenCode version 2.4.0 on; anything else waits until you ask:
-`opencode plugin check`, then `opencode plugin update`. Or install
-[`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates) for the count in the
-app.
+`opencode plugin check`, then `opencode plugin update`. Or follow `@latest`, which OpenCode updates by
+itself.
 
 ## How it decides
 
@@ -84,7 +84,8 @@ app.
 - **`away`**: notifies when neither the start of the turn nor its end found you at the computer. Launching
   from the phone means the computer has been idle, so the turn counts as started away; launching at the desk
   and then leaving still notifies, because the end is away. Sitting and watching notifies nothing. `away` reads
-  macOS's own idle counter, so outside macOS it degrades to `always`.
+  macOS's own idle counter through `ioreg`, which exists only on macOS; on Windows and Linux the mode notifies
+  on every turn like `always`.
 - **`off`**: nothing.
 
 A turn that is interrupted or fails sends nothing, and neither does a compaction: the hook only runs when a

@@ -29,7 +29,7 @@ import {
 
 const require = createRequire(import.meta.url)
 
-// The package is `"type": "module"`, so Node reads a `.js` under `rune/` as ESM and a plain require fails with
+// The package is `"type": "module"`, so Node reads a `.js` under `gui/` as ESM and a plain require fails with
 // "module is not defined in ES module scope". Rune's loader takes CommonJS, so the port is compiled here the way
 // that loader runs it: a `module`/`exports` pair and the test's own `require` in scope.
 const loadCommonJS = (relative: string): any => {
@@ -43,7 +43,7 @@ const loadCommonJS = (relative: string): any => {
 	return holder.exports
 }
 
-const rune: any = loadCommonJS("./rune/metrics.js")
+const rune: any = loadCommonJS("./gui/metrics.js")
 
 const message = (over: Partial<StepMessage> = {}): StepMessage => ({
 	id: "msg-1",

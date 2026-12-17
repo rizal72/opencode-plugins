@@ -11,7 +11,7 @@ import { revertCut, stepOf, summarise } from "./metrics.ts"
 
 const require = createRequire(import.meta.url)
 
-// The package is `"type": "module"`, so Node reads a `.js` under `rune/` as ESM and a plain require fails with
+// The package is `"type": "module"`, so Node reads a `.js` under `gui/` as ESM and a plain require fails with
 // "require is not defined in ES module scope". Rune's loader takes CommonJS, so the layer is compiled here the
 // way that loader runs it: a `module`/`exports` pair and a `require` bound to the file's own directory, as
 // `metrics.rune.test.ts` does for the port it reads.
@@ -27,7 +27,7 @@ const load = (file: string): any => {
 	return holder.exports
 }
 
-const { slim, createStore } = load(fileURLToPath(new URL("./rune/data.js", import.meta.url)))
+const { slim, createStore } = load(fileURLToPath(new URL("./gui/data.js", import.meta.url)))
 
 const BASE = 1_700_000_000_000
 

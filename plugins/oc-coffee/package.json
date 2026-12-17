@@ -1,6 +1,6 @@
 {
 	"name": "@rizal72/oc-coffee",
-	"version": "0.2.7",
+	"version": "0.3.0",
 	"type": "module",
 	"description": "Keeps the Mac awake while the agent works: the server owns the level, the terminal draws a cup badge, the desktop a cup in the session header",
 	"repository": {
@@ -12,7 +12,7 @@
 		"*.ts",
 		"tui.js",
 		"README.md",
-		"dist"
+		"gui"
 	],
 	"keywords": [
 		"opencode",
@@ -27,6 +27,6 @@
 		".": "./index.ts",
 		"./tui": "./tui.js",
 		"./rpc": "./rpc.ts",
-		"./gui-experimental": "./dist/gui-experimental.cjs"
+		"./gui-experimental": "./gui/plugin.toml"
 	}
 }

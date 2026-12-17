@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { parseRunePrefs } from "./rune-prefs.ts"
+import { parseRunePrefs, runeProfileRoot } from "./rune-prefs.ts"
 
 test("the window's two lists become provider/model keys, in the order it keeps", () => {
 	const prefs = parseRunePrefs(
@@ -39,4 +39,11 @@ test("half an entry is dropped, and one listed twice is starred once", () => {
 		}),
 	)
 	assert.deepEqual(prefs, { favorites: ["a/m"], recent: [] })
+})
+test("the profile root follows the platform: Application Support, APPDATA or XDG", () => {
+	assert.equal(runeProfileRoot("darwin", {}, "/Users/me"), "/Users/me/Library/Application Support")
+	assert.equal(runeProfileRoot("win32", { APPDATA: "C:\\Users\\me\\AppData\\Roaming" }, "C:\\Users\\me"), "C:\\Users\\me\\AppData\\Roaming")
+	assert.equal(runeProfileRoot("win32", {}, "C:\\Users\\me"), undefined)
+	assert.equal(runeProfileRoot("linux", { XDG_DATA_HOME: "/data" }, "/home/me"), "/data")
+	assert.equal(runeProfileRoot("linux", {}, "/home/me"), "/home/me/.local/share")
 })

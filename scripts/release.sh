@@ -119,6 +119,18 @@ const out = text.replace(match[0], `"version": "${next}"`)
 if (out === text) throw new Error(file + ": version not replaced")
 fs.writeFileSync(file, out)
 ' "$root/plugins/${names[$i]}/package.json" "${news[$i]}"
+	# The GUI manifest carries its own version, shown in the app's plugin list: it moves with the package.
+	toml="$root/plugins/${names[$i]}/gui/plugin.toml"
+	if [ -f "$toml" ]; then
+		node -e '
+const fs = require("fs")
+const [file, next] = process.argv.slice(1)
+const text = fs.readFileSync(file, "utf8")
+const out = text.replace(/^version = "[^"]*"$/m, `version = "${next}"`)
+if (out === text) throw new Error(file + ": version not replaced")
+fs.writeFileSync(file, out)
+' "$toml" "${news[$i]}"
+	fi
 	(cd "$root/plugins/${names[$i]}" && npm pack --dry-run)
 done
 

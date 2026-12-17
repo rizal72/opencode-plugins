@@ -4,8 +4,7 @@
 intelligence and the Go credit in columns — and switches the model in the session. Open items, all
 decided against for now, are at the foot of this file.
 
-The same table is a side panel in the desktop app, opened with `⌘⇧M` (see *Desktop half* below), and in
-OpenCode (Rune) (see *Rune half*).
+The same table is a side panel in the desktop app, OpenCode (Rune), opened with `⌘⇧L` (see *Rune half*).
 
 Port of Pi's `pi-model-pro`. Command `/models-pro` (plugin `plugins/oc-models-pro/`), beside the native
 `/models`: the native picker is untouched — there is no `remove` in either registry, and shadowing
@@ -127,76 +126,13 @@ Asked upstream as [anomalyco/opencode#57771](https://github.com/anomalyco/openco
 
 ## Desktop half
 
-The window has no Node and no environment, so the data is assembled on the other side of the split:
-`index.ts` runs in the server half, reads the four sources and answers one `models.snapshot` with every
-row, the credit table and the favourites (`rpc.ts`). The key and the caches are therefore the terminal's
-own — the sidecar carries `ARTIFICIAL_ANALYSIS_API_KEY` and no `XDG_CACHE_HOME`, so `~/.cache` as
-before (measured 2026-10-27). The window draws rows and nothing else.
-
-The switch is the app's own: `ctx.screen.current()?.composer.setModel({ providerID, modelID })` writes
-the host's selection, records the model as recent and lets the host resolve the variant; it returns
-`false` when the model cannot be used, and only that is announced. **None of the transport above is
-here** — no `cycle_favorite`, no rewrite of the favourites, no variant dialog. Issue #57771 and the
-trick it describes are debt of the terminal alone: a desktop switch needs neither.
-
-Two lists stop at the server's answer. The snapshot carries `enabled` and the panel keeps only those
-rows, so a model switched off under *Manage models* is filtered here rather than trusted to the host's
-promise. The app's own favourites are unreachable (their store belongs to the window), so the stars here
-are `model.json`, the file the terminal writes — one list, two surfaces.
-
-`fit.ts` does not apply: it counts columns of a terminal. Each track is sized to its own header instead
-— the label sets the width, the figure fits inside it — and columns go in `fit.ts`'s order: tok/s and
-the note, then context, then intelligence; the price figures never go, they are why the list exists. The
-tracks live in `gui.tsx`; the header is padded by the scrollbar's measured width, because it sits outside
-the scrolling list and would otherwise be wider than its rows.
-
-**The model in use sits outside the scroller too**, above the body and under the column header: the
-comparison the panel exists for is against it, so it must not leave the screen while the rest scrolls. It
-is drawn by the row component, with the tint and the dot it has inside the list, plus a bottom border that
-says it is pinned rather than first. It is not a second rule: the pinned row and the body are cut from the
-same `sections()` that `arrange` produces, so every scope, sort and grouping applies to both — including the
-in-use row that the `favorites` and `paying` scopes keep on purpose — and the row is simply taken out of the
-body's copy, nothing drawn twice. The band is keyed on the row, so switching model replaces it instead of
-leaving the previous one on screen. A search that does not match it leaves nothing pinned, and a search that
-matches nothing else says so under it. The same bar holds the scrollbar's width back, as the header does, or
-its columns would not line up with the rows under it.
-
-**The search field is what the bar shrinks, and its flex basis is its floor, not the width it opens at.**
-That is the whole trick: a wrapping row breaks lines on the basis, so a basis of 120px keeps the filters on
-the first line until the field has given back everything down to its floor, and `grow` fills the row's slack
-again on a wide panel — up to the 280px it has always had. With the basis at the widest, the row would wrap
-at once and the field would never shrink at all (which is exactly what the first attempt did). The whole bar
-needs **574px of table inside a 582px region** to keep its controls on one row (measured 2026-11-10 from a
-screenshot of a 1512px window: the four filter words and `effective price` take about 275px, three times what
-a guess of ours had allowed).
-
-**The X is ours, laid over the field's right end**: the app's `small` icon button, 20px square (measured
-2026-11-10 on 2.2.x), rendered only while there is something to clear, so it takes no room from the layout and
-costs the neighbouring 8px gap nothing. While it is there the input's own right padding grows by 24px, so a
-long query is never typed under it; the selector stops at the `input` element, no internal slot is named.
-`preventDefault` on the mousedown keeps the caret in the field and a click on the X hands the focus back to
-it, so clearing is a click — or Enter on the button — and then typing.
-
-The field's own clear button would have been the better X, and the app has one — but `ctx.ui` forwards a
-fixed list of props and that one is not in it, so no cast can reach it (`docs/gui-plugins.md`, *Traps*).
-
-**The panel keeps its width where the host keeps it, and notices the drag itself.** Omitted, the region follows
-the conversation's width — what every other tab does, and what a window resize should go on doing — and the
-drag that makes this panel narrower than that belongs to the panel, app-wide, in the store `Panel.width`
-documents. The app only fills that store when a width is *declared*, so a sharing panel forgot the drag at the
-next session; hence the one thing this half adds: a press within 10px of the panel's own edge, then a width at
-`pointerup` (or `pointercancel`) that differs from the width at that press, handed to `ctx.layout.side.resize`
-— the host storing it. The proximity is what keeps the promise honest: while the panel shares the
-conversation's width, dragging the sidebar's splitter changes the panel's width too, and without it that
-gesture would pin the panel for good. An observer is the wrong instrument twice over: it follows the drag live,
-so there is nothing left to compare at the release, and it fires before the pointer comes up. The number passed
-is the parent element's — the region the API speaks in, the table plus this panel's padding — with the table's
-own as a fallback. So the panel opens at the app's default until the first drag, and at the user's from then
-on, in every session (`docs/gui-plugins.md`, *Traps*).
+The Electron desktop half (`gui.tsx`: the column tracks, the scrollbar measurement, the resize edge and the
+field's clear button) is history: its record is `docs/archive/gui-plugins.md`. The desktop half that ships is
+the Psychoscript folder `plugins/oc-models-pro/gui/` described under *Rune half*.
 
 ## Rune half
 
-`plugins/oc-models-pro/rune/`: the same side panel for OpenCode (Rune), `⌘⇧L` and `/models-pro` (not `⌘⇧M`: Rune binds it to
+`plugins/oc-models-pro/gui/`: the same side panel for OpenCode (Rune), `⌘⇧L` and `/models-pro` (not `⌘⇧M`: Rune binds it to
 dictation). The rules for
 a Rune half, and how it is installed, are in `docs/rune-plugins.md`.
 
@@ -212,8 +148,8 @@ a copy of its logic. This one does not: the server half answers `models.arranged
 filtered, sorted and grouped by `arrangeFor` in `rows.ts`, the same `compare` and `arrange` the other surfaces
 use. The window sends the reader's settings (sort, direction, scope, groups, the model in use) and filters only
 the search, locally; `arrange` keeps the order inside each section, so a filter after it reads the same as a
-filter before it. One copy of the rules, and a new RPC method rather than a changed one, so the terminal and the
-Electron half kept working on the old server code.
+filter before it. One copy of the rules, and a new RPC method rather than a changed one, so the terminal half
+kept working on the old server code.
 
 **Favourites and recents are Rune's own, read-only.** Rune keeps them in its database
 (`<profile>/opencode.sqlite`, table `state`, `name = 'opencode.global.dat'`, `key = 'model'`, JSON with
@@ -222,11 +158,15 @@ locked, so that even a read-only open fails with "database is locked"; `rune-pre
 WAL into a temp directory and reads the copy, re-copying only when an mtime moves; a failed read is not cached, and Refresh skips the cache. The files are
 copied one after the other, so a write landing between two copies can tear that one read; the next read is a
 new copy, which is why a failure is never kept. The profile is the one whose database was written last, so a
-stable and a dev install side by side read the app in use. Only macOS is looked at (`~/Library/Application
-Support`): on another host the panel says the favourites are unreadable and works without them. It never writes: the app
-keeps the list in memory and would overwrite any change. So the panel shows the star, the `favorites` scope and
+stable and a dev install side by side read the app in use. The profiles are read on macOS (`~/Library/Application
+Support`), Windows (`%APPDATA%`) and Linux (`$XDG_DATA_HOME`, default `~/.local/share`), from `rune-opencode`
+and its `.stable` variant. The first two are the app's own record (`dirs.rs` in its desktop source);
+for Linux it says only that it follows XDG, and the folder that resolves to is in a Rune library that is not
+public, so the data directory is inferred from where the other two keep the database, not read. It never writes: the app keeps the list in memory and would overwrite
+any change. So the panel shows the star, the `favorites` scope and
 the `recently used` order, and a star is set where Rune sets it, with `⌘F` in its own picker. The terminal's
 `model.json` list is not read here: two lists of favourites would disagree, and the Rune one is the one in use.
+The terminal's favourites path honours `XDG_STATE_HOME`.
 
 The star has a fixed slot on every row, empty when the model is not a favourite, so a star never moves a name
 out of line; there is no dot for the model in use, because the pinned row already says it. The scopes are
@@ -527,11 +467,11 @@ untouched by the rule.
 ## Files
 
 - `plugins/oc-models-pro/tui.tsx` — the terminal panel, its keys and its rows.
-- `plugins/oc-models-pro/gui.tsx` — the desktop panel, in the app's own components.
+- `plugins/oc-models-pro/gui/`: the desktop half for OpenCode (Rune): `init.js` and `plugin.toml`. The Electron
+  `gui.tsx` is history (`docs/archive/gui-plugins.md`).
 - `plugins/oc-models-pro/index.ts` — the server half: the four sources, the snapshot, the 60 s cache.
 - `plugins/oc-models-pro/rpc.ts` — the three calls across the split: `models.snapshot` and `models.setFavorite` for the
-  terminal and Electron, `models.arranged` for Rune.
-- `plugins/oc-models-pro/rune/` — the Rune half: `init.js` and `plugin.toml`.
+  terminal, `models.arranged` for the Rune half.
 - `plugins/oc-models-pro/rune-prefs.ts` — Rune's own favourites and recents, read from a copy of its database.
 - `plugins/oc-models-pro/rows.ts` — what a row means to both surfaces, and what a list of them becomes: effective price, free, the orders, and `arrange`; `--self-check`.
 - `plugins/oc-models-pro/prefs.ts` — `model.json`: read, write, toggle.

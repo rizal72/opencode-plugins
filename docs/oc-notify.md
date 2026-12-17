@@ -50,7 +50,7 @@ The change, file by file, when the check passes:
   checks go with them, because the server already sends once per finished turn and never for a child.
 - `rpc.ts`: the snapshot and the set input keep `mode`, `awayAfter` and `broken`; `topic` and `includeTitle`
   go.
-- `gui.tsx`: the page keeps the mode menu and the minutes field; the topic input and the title switch go.
+- `gui/init.js`: the page keeps the mode menu and the minutes field; the topic input and the title switch go.
 - Config: the same file, minus `topic`, `server` and `includeTitle`. An old file that still carries them is
   read for the keys that remain.
 - Device: one `PATCH /api/experimental/push/device/<id>` with `settings.default: "all"`. With `attention` the
@@ -115,8 +115,8 @@ display off by hand leaves the last HID event at the mouse movement, so a dark s
 Measured 2026-11-01, `ioreg -c IOHIDSystem`: `HIDIdleTime` grew 15.06 s in 15 s with
 `PreventUserIdleSystemSleep 1` and `PreventUserIdleDisplaySleep 1` asserted — the host's "keep the Mac awake
 while OpenCode is active" setting does not freeze the counter, so it does not make you permanently present.
-One `ioreg` call costs 31 ms. On a machine without it the mode degrades to `always`: one push too many
-beats a plugin that never speaks.
+One `ioreg` call costs 31 ms. `ioreg` exists only on macOS; on Windows and Linux the mode degrades to `always`
+and notifies on every turn: one push too many beats a plugin that never speaks.
 
 ## One push, never two
 
@@ -164,31 +164,17 @@ and nowhere else — never in this repository, never in a log.
 
 ## The page, and what is still missing
 
-The file is the state; the page is the way in. It is a page of its own rather than a section of `General`,
-so no host page grows a section for us. `rpc.ts` carries one `get` and one `set`, the page draws what
-`get` returns and writes through `set`, so neither the page nor the command that comes later knows the file's
-path or its shape. The server validates the input, because any client of the rpc can call it, and writes
-atomically (`.tmp`, then `rename`), so an interrupted write cannot produce the half-written file the read path
-has to forgive. `server` is not on the page: a self-hosted relay is already a person who edits files.
-
-A row is the host's controls on our own layout — a title, the control, a muted note — because a settings page
-gets no row component from the app; it contributes `Switch`, `TextInput`, `Menu`, `Button`, icons and dialogs
-(`docs/gui-plugins.md`). `Switch` draws its label inline with the description beside it, which is why it takes
-`hideLabel` here: the title is the row's, and mixing the two layouts is what made the first draft uneven.
-
-A page lists **after the app's own pages**, with no group of ours: `group` takes one value, `about`, which puts
-it below About, "for pages about the app itself". No plugins group exists, so a contributed page cannot
-announce itself as one; pages of ours will simply sit together by the same rule.
-
-Still missing: the `/push` command in the terminal, built on the same `rpc`. Nothing in the server half changes
-when it arrives.
+The Electron settings page is history: see `docs/archive/gui-plugins.md`. The page that ships is the one
+described under *The Rune half* below. The `/push` command in the terminal, on the same `rpc`, is still
+missing; nothing in the server half changes when it arrives.
 
 ## The Rune half
 
-`rune/` is this page rewritten for Rune under the rules of `docs/rune-plugins.md`. The server half is not
+`gui/` is this page rewritten for Rune under the rules of `docs/rune-plugins.md`. The server half is not
 ported: `get` and `set` are already registered there, and the notifications themselves already work in Rune.
-The whole addition is `rune/plugin.toml` and `rune/init.js`, one `AddSettingsPage` with the same id, title,
-icon, page entries, row order, labels, notes and validation messages as `gui.tsx`.
+The whole addition is `gui/plugin.toml` and `gui/init.js`, one `AddSettingsPage` with the same id, title,
+icon, page entries, row order, labels, notes and validation messages as the Electron page
+(`docs/archive/gui-plugins.md`).
 
 **The contract is duplicated, and pinned by eye.** A Rune folder imports nothing outside itself, so `MODES`
 and `TOPIC` are written again in `init.js`. A change to either one means changing both halves.
@@ -196,8 +182,8 @@ and `TOPIC` are written again in `init.js`. A change to either one means changin
 **The typed fields are the host's, not signals.** Rune's `ui.field` takes an `Editor` from
 `ctx.CreateEditor`; its text, selection, composition and undo live in the host, so the page does not keep a
 second copy. `Editor.Version()` goes in the memo's version, which is what shows the Save button as soon as a
-field changes, and what clears it after a reply. In `gui.tsx` the same two values are plain signals and the
-dirty test reads those. The page itself reads at setup and after a write, so a hot reload shows the file's
+field changes, and what clears it after a reply. In the Electron page the same two values were plain signals and
+the dirty test read those. The page itself reads at setup and after a write, so a hot reload shows the file's
 values again rather than carrying unsaved typing across.
 
 **The read repeats, and the write checks first.** `createKeyed` becomes reads at setup, when the server count
@@ -207,13 +193,13 @@ not overwrite text being typed. A read that lands after a newer one is dropped, 
 tick. A click reads again just before writing and keeps the freshly read value for every field the user has
 not changed since the last reading, so a field nobody touched cannot overwrite a hand edit or another
 window's save. `Server.RpcAsync` names the local server explicitly, as
-`gui.tsx` preferred the builtin one. With no live server the page shows an error below the loader, like the
-error row that `gui.tsx` draws beside its fallback loader. A failed read or write shows the reply's `message` when it has one, then `error`, then the response text,
+the Electron page preferred the builtin one. With no live server the page shows an error below the loader, like
+the error row that the Electron page drew beside its fallback loader. A failed read or write shows the reply's `message` when it has one, then `error`, then the response text,
 and only then the HTTP status. A click that fails puts its mode and switch back to what the file held.
 
 **The layout is drawn, not a settings list.** `ui.settingsRow` puts the note under the title, while this page
 puts it under the control, so the rows are `ui.col` blocks with `ui.text` and `ui.divider`. The switch has
 no `hideLabel` equivalent: its accessible name is set on `ui.switch` and the visible title belongs to the row.
-The icon name `cloud-upload` is kept from `gui.tsx` and Rune draws it as a cloud in Settings navigation.
+The icon name `cloud-upload` is kept from the Electron page and Rune draws it as a cloud in Settings navigation.
 Long notes set `wrap` and their rows take the full width, so narrowing the window wraps them instead of
 letting the last line run past the page.

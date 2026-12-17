@@ -1,6 +1,6 @@
 {
 	"name": "@rizal72/oc-git",
-	"version": "0.2.4",
+	"version": "0.3.0",
 	"type": "module",
 	"description": "The sidebar's repository state: branch, the three counts, ahead/behind; the three counts also in the footer while the repository is dirty",
 	"repository": {
@@ -12,7 +12,7 @@
 		"*.ts",
 		"tui.js",
 		"README.md",
-		"dist"
+		"gui"
 	],
 	"keywords": [
 		"opencode",
@@ -27,6 +27,6 @@
 	"exports": {
 		".": "./index.ts",
 		"./tui": "./tui.js",
-		"./gui-experimental": "./dist/gui-experimental.cjs"
+		"./gui-experimental": "./gui/plugin.toml"
 	}
 }

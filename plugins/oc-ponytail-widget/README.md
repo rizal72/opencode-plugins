@@ -1,7 +1,7 @@
 # @rizal72/oc-ponytail-widget
 
-> **Not maintained.** It works on the terminal and the Electron app and gets no more changes: there is no
-> OpenCode (Rune) half and none is planned.
+> **Not maintained.** Its desktop part was written for the retired Electron app; the terminal half keeps working
+> and gets no more changes.
 
 The **ponytail level**, in the prompt footer and in the desktop app.
 
@@ -40,11 +40,9 @@ count appears in a pill above the composer, with the update one click away.
 A horse glyph in the footer, right of the coffee cup, then the level word: `off`, `lite`, `full`, `ultra`.
 The glyph is `md-horse_variant`, because Nerd Fonts has no ponytail glyph.
 
-## GUI
+## Electron
 
-A pill above the composer: the level as the capsule, the four levels as its rows, a selector the terminal
-never had. Picking one writes `~/.config/opencode/.ponytail-active`, the file `/ponytail <level>` writes
-too, so the next turn reads that level.
+The desktop pill was for the retired Electron app: see `docs/archive/gui-plugins.md`.
 
 ## How it works
 

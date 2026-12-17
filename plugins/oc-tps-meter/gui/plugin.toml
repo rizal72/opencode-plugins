@@ -1,7 +1,7 @@
 id = "tps"
 name = "TPS Meter"
-version = "0.1.0"
-# 1.15: Server.RequestAsync options.timeout; ui.surface and Images.FromSvg are 1.14.
-contract = "1.15"
+version = "0.5.0"
+# 1.20: capabilities are declared from this contract on; this half only reads with GET and needs none.
+contract = "1.20"
 description = "Decode speed of every closed step in the session: a header figure and a side panel with a histogram"
 entry = "init.js"

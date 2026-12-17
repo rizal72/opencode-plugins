@@ -7,8 +7,9 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 
 /** The picker's state file. Exported for the message a failed write shows. */
-export const PREFS_FILE = join(homedir(), ".local/state/opencode/model.json")
-const TEMP_FILE = join(homedir(), ".local/state/opencode", ".model.json.tmp")
+const STATE_DIR = join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "opencode")
+export const PREFS_FILE = join(STATE_DIR, "model.json")
+const TEMP_FILE = join(STATE_DIR, ".model.json.tmp")
 
 export const prefKey = (providerID: string, modelID: string): string => providerID + "/" + modelID
 

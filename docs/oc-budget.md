@@ -17,7 +17,7 @@ measurement are in `docs/sidebar.md`.
 |---|---|
 | `plugins/oc-budget/index.ts` | **server**: resolves credentials, reads the wallets, caches, registers the RPC |
 | `plugins/oc-budget/tui.tsx` | **TUI**: two slots and `/budget`, nothing else |
-| `plugins/oc-budget/gui.tsx` | **GUI**: the figure in the session header and its popover, over the same contract |
+| `plugins/oc-budget/gui/` | **desktop**: the Rune half (`plugin.toml`, `init.js`, icons): the figure in the session header and its popover over the same contract; the Electron `gui.tsx` is history (`docs/archive/gui-plugins.md`) |
 | `plugins/oc-budget/claude.ts` | the Claude subscription's reader: the `/usage` text, the CLI runner, the latch, the 60 second cache |
 | `plugins/oc-budget/rpc.ts` | the contract all three halves import |
 | `plugins/oc-budget/budget.ts` | the thresholds, `payingWallet`, `bindingWindow` and `windowPercent`, shared by both surfaces |
@@ -122,7 +122,7 @@ worth knowing:
 
 Which wallet *pays* is decided by each half from the model of its own surface — the composer's in the
 window, the session's in the terminal — because the two pickers disagree on purpose
-(`docs/gui-plugins.md`, *A model pick belongs to a surface, not to the session*): `deepseek` → DS,
+(`docs/archive/gui-plugins.md`, *A model pick belongs to a surface, not to the session*): `deepseek` → DS,
 `openrouter` → OR, `opencode`/`opencode-zen` → OC, `opencode-go` → GO, `claude-agent` → CL, always. An
 `anthropic` key stays `none`: it is not necessarily the subscription whose quota the wallet reads. **Reaching any of the three
 windows stops the subscription's requests**, and whether they continue on the prepaid balance depends on the
@@ -374,69 +374,10 @@ when the string dialog did.
 
 ## Desktop half
 
-The desktop has a figure where the TUI has the footer and a popover where it has the sidebar block, and
-the two now say the same thing: the **figure carries the paying wallet** (`GO · 7%`, with a ring filled to
-the month and drawn at the app's own geometry — a 16 px circle, 2 px stroke, so the two rings read as one
-family; a wallet that is money shows the app's `credit-card` in its place, at stroke 1.2 where the catalog
-draws at 1), and the **popover is the block** — a `GO` heading, three rows of bar and percent with each
-reset under its own row, a rule, then DeepSeek, OpenRouter and OpenCode.
-
-A paying Claude model reads `CL · 12%`: the **week** is the number, the ring is filled to the week, and the
-tone is the binding window. In the popover the `Claude` heading takes that same tone and the two bars follow
-it, with the rule drawn only between two groups that both exist. The hover hint names the 5 hour window when
-it is the one at 90 or more, the same rule GO follows for a window that is not the month.
-
-The figure prints the **month** and keeps the month's own fill, because the three percentages are shares of
-three different limits and only the month is comparable from day to day: printing the highest would hide the
-month precisely while someone works hard. Its **tone**, however, is the window that comes first — the colour
-says "a wall is near", the number says "how much of the plan is left" — and the hover hint names the guilty
-window and its reset (`Budget: GO · 7% · 5h 96% · reset 40m`) **when that window is not the month**: when the month is
-the one at 90 or more, the hint stays the generic line, because the figure already is the month and its colour
-says the rest. A spent 5 hour window therefore paints the figure red at
-7%, which is the honest reading: the subscription has stopped and the month has not.
-
-The figure follows the slot's `compact`, true when the title no longer fits beside the actions: the label goes
-and the mark stays. The hover hint carries the figure in both forms — `Budget — what pays, and every wallet ·
-GO · 7%`, or `· OC · $3.15`, or `· CL · 12%` — so the number survives where the label does not.
-
-The block is the plugin's own popover, in the top layer and anchored to the figure: no host menu wraps it,
-so the width and the placement a `ComposerPill` `menu` imposed no longer apply (`docs/gui-plugins.md`,
-*The always-visible surfaces*, and the `menu` traps under *Traps*).
-
-- each **bar** is proportional to its own window, clamped to its track, coloured by the
-  terminal's own rule — green, yellow from 90, red at 100 — and the heading takes the binding one: the first
-  of GO's three, the higher of Claude's two;
-- every figure is coloured **on its own value**: the three windows, each wallet's balance. The colours are
-  the app's CSS variables (`--v2-state-fg-*`, `--v2-text-text-muted`), never
-  hex: a GUI plugin has no theme API, and those tokens are the theme's own three alert levels;
-- the **three windows are three groups** — label, bar and percent on one row, the countdown alone under it
-  at 11px. In the **popover** the countdown is right-aligned so its end meets the bar's end, the point on
-  the bar where the reset would happen, and the arrow closes it, `2h 30m ↻`; the margin that puts it there
-  is 37.8px — the percent's 2.6em at 13px plus the row's 4px gap, written in pixels because this line is
-  11px and its own em is a different unit. In the **sidebar and `/budget`** the arrow leads, `↻ 2h 30m`,
-  left-aligned under the bar's start. Same words; each arrow sits on the edge the column is aligned to;
-- **the peak `↗` marks GO and DS whoever is paying** (`isPeak`): its job is the reminder not to switch to
-  them. The figure's `↗` marks only the paying model (`doubles`). Two questions, two functions — the rule
-  `peak.ts` documents;
-- the popover **forces a read on open** (`{ force: true }`, past the server's cache), because the tick is
-  five minutes: a wallet connected or removed a minute ago would otherwise stay invisible for the rest of
-  the TTL;
-- `order` is 11: after the app's own figures in that row — the context ring, the tokens, the cost, at 10 —
-  and before its actions, at 20. At 10 it would land there only by a tie, decided by which plugin
-  contributed first (`docs/gui-plugins.md`, *Where a contribution lands, by layout*);
-- the read goes through the **session's own server** client, like git's, and refreshes every 5 minutes. A
-  provider switch forces one only on a reading older than five seconds: five covers a bounce of the catalog
-  at startup, while a person who switches a workspace and comes back takes longer — measured 2026-11-01 at
-  thirty seconds, where the return arrived inside the guard and showed the expired workspace's error under
-  the paying one;
-- **three states, never two** (`docs/gui-plugins.md`, *a pill never shows a stale value as fresh*): fresh
-  as above; **stale** when the last good reading is older than two polls (10 min) — the label takes a `~`,
-  the tone `warning`, the host's own `ctx.ui.Tooltip` reads `Budget · last read 12m ago`, and the popover
-  opens with `stale 12m`; and **nothing read yet with a failure** — the label `budget`, icon
-  `circle-exclamation`, tone `danger`, the error in the tooltip and as the popover's only text. A failed
-  poll keeps the last good reading and asks again in 30 s; it does not blank the figure. Before the first
-  answer it stays hidden: a fresh window is not a fault. The fourth state, an account with no provider at
-  all, is the section below.
+The Electron desktop half and its popover are history: `gui.tsx`, `header-menu.tsx` and the Kobalte panel
+are recorded in `docs/archive/gui-plugins.md`. The desktop half that ships is the Psychoscript folder
+`plugins/oc-budget/gui/`, under `docs/rune-plugins.md`, drawing the same figure and the same popover over the
+server contract.
 
 ## No provider connected
 
@@ -487,39 +428,8 @@ machine that is not this one.
 
 ## The header popover
 
-`header-menu.tsx`, and it is the plugin's only dependency.
-
-The pattern is the app's own (`packages/gui-plugins/src/details/popover.tsx`): a **Kobalte** popover whose
-open state is ours, so a second click on the trigger closes what the first opened. The platform's
-`popover="auto"` cannot: it dismisses on any click outside the panel, the trigger is outside, so the click that
-should close arrives at a button whose panel is already gone and reopens it — measured 2026-11-01, and the
-reason the hand-written `anchor-name`/`anchor()` code went away with it.
-
-`@kobalte/core` is pinned **exactly, `0.13.13`** — the version in the app's own catalog (`anomalyco/opencode`,
-root `package.json`, `catalog`), the engine the app's `Tooltip` wraps and the library its details plugin uses.
-It is bundled into our half, so it does not follow their upgrades: if the panel ever looks or behaves unlike the
-app's own popovers after an update, the first suspect is that drift — check their catalog, bump ours, rebuild.
-`scripts/check-sdk.sh` already fails when the installed SDK is not the running app's version, which is the
-alarm that starts this check.
-
-Two details the host does not give us: a `ctx.ui` has no popover, so this is where the rule from
-`docs/gui-plugins.md` applies — the host's components where they exist, the app's own library where the kit has
-a hole. And the hover hint is wider than the panel, so a stylesheet rule hides the host's tooltip while
-`aria-expanded` is true: their own details panel needs no such rule because it is drawn over the hint.
-
-Three consequences, measured on the review of that commit:
-
-- **The tooltip rule is app-wide, not ours.** CSS cannot select the app's tooltip of one trigger, and the
-  panel is not modal, so while a figure is open no tooltip draws anywhere in the window. A trade, not an
-  accident: the alternative was leaving the hint visible beside a panel narrower than it.
-- **The panel is portalled into the body.** The old inline popover hid with the timeline that owned it; this
-  one does not, so whether it floats over another session when the app hides a cached timeline is the app's
-  behaviour, unverified here.
-- **Its props are actually checked, which is new.** The library's typings speak the real `solid-js`, so they
-  only resolve if the program uses it: `types/shims.d.ts` does not declare the module, and the holes are
-  filled as a global `JSX` whose `Element` is Solid's own (`docs/gui-plugins.md`, *Traps*). Measured on that
-  commit: with the old ambient shim, a misspelt prop on `Popover.Trigger` compiled; with the real typings it
-  does not.
+The Electron header popover built on Kobalte is history: see `docs/archive/gui-plugins.md`. The popover the
+plugin ships now is drawn by the Psychoscript half in `gui/`.
 
 ## Publication
 

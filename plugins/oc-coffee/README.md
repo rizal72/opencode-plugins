@@ -25,24 +25,21 @@ opencode plugin check     # which of the installed packages are behind
 opencode plugin update    # apply them, and let the server reload
 ```
 
-Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
-count appears in a pill above the composer, with the update one click away.
+Or follow `@latest`, which OpenCode updates by itself.
 
 ## TUI
 
 A coffee cup in the prompt footer, green while a run is active and grey when idle. `/coffee` opens the menu of
 the four levels with the one in force marked, and `/coffee display` sets one without the menu.
 
-## GUI (Electron, frozen)
+## Desktop
 
-The coffee cup sits in the session header, beside the app's own context ring and cost: lit while the machine is
-kept awake, the level written next to it, and the four levels in the panel behind a click. Picking one
-there moves the same level the terminal shows, because both ask the server rather than their own screen.
-
-## OpenCode (Rune)
-
-`rune/` puts the coffee cup in the session header with the levels behind a click, as in the Electron app, and asks the
-same server, so the level you pick is the level the terminal shows. macOS only, like the plugin. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+`gui/` puts the coffee cup in the session header with the levels behind a click, and asks the same server, so
+the level you pick is the level the terminal shows. macOS only, like the plugin: `plugin.toml` declares
+`os` as macOS, so the desktop app does not load this half on Windows or Linux, and the server half already
+reports the platform as unsupported there. It installs in one step with the package:
+`opencode plugin add @rizal72/oc-coffee`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+after each update of the package.
 
 ## How it works
 

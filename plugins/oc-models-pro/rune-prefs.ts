@@ -15,8 +15,22 @@ export interface RunePrefs {
 	recent: string[]
 }
 
-/** The profiles Rune writes, stable first: one directory per channel under Application Support. */
+/** The profiles Rune writes, stable first: one directory per channel under the profile root. */
 const PROFILES = ["rune-opencode.stable", "rune-opencode"]
+
+/**
+ * Where Rune keeps its profile directories: Application Support on macOS, APPDATA on Windows (unset means
+ * no root), and XDG_DATA_HOME or ~/.local/share elsewhere.
+ */
+export function runeProfileRoot(
+	platform: NodeJS.Platform = process.platform,
+	env: Record<string, string | undefined> = process.env,
+	home: string = homedir(),
+): string | undefined {
+	if (platform === "darwin") return join(home, "Library", "Application Support")
+	if (platform === "win32") return env.APPDATA || undefined
+	return env.XDG_DATA_HOME || join(home, ".local", "share")
+}
 
 /** The state row the window keeps its model preferences in. */
 const QUERY = "select value from state where name = 'opencode.global.dat' and key = 'model'"
@@ -26,7 +40,8 @@ const QUERY = "select value from state where name = 'opencode.global.dat' and ke
  * enough: a stale channel keeps its file, so the one whose page file or journal was written last wins.
  */
 export function profilePath(): string | undefined {
-	const support = join(homedir(), "Library", "Application Support")
+	const support = runeProfileRoot()
+	if (!support) return undefined
 	let newest: { database: string; at: number } | undefined
 	for (const name of PROFILES) {
 		const database = join(support, name, "opencode.sqlite")

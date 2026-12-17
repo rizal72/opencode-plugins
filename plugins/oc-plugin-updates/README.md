@@ -1,8 +1,8 @@
 # @rizal72/oc-plugin-updates
 
 > **Deprecated.** OpenCode applies updates to the plugins that follow `@latest`, a range or a branch by itself, and
-> OpenCode (Rune) keeps package updates to its own updater, so this plugin has no half for it and will not get one.
-> It keeps working on the terminal and the Electron app, and gets no more changes.
+> OpenCode on Rune keeps package updates to its own updater, so this plugin has no half for it and will not get one.
+> Its desktop part was written for the retired Electron app; the terminal half keeps working and gets no more changes.
 
 The installed plugins that have a newer version, in a pill above the composer, with the click that updates
 them one by one or all at once.
@@ -74,7 +74,7 @@ cannot start a second update. A failure leaves the popover closed by that point,
 capsule (the count with its icon in danger red, the reason as the heading), and the popover reopens with
 the rows as they were and a red `update failed` line among them.
 
-Two more states, both from `docs/gui-plugins.md`, *a pill never shows a stale value as fresh*: a check that
+Two more states, both from `docs/archive/gui-plugins.md`, *a pill never shows a stale value as fresh*: a check that
 failed while the last reading is held shows `~N` and the age of that reading in the heading, and a check that
 failed with no reading at all shows `plugins` with the error, never nothing.
 

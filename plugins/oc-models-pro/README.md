@@ -24,8 +24,7 @@ opencode plugin check     # which of the installed packages are behind
 opencode plugin update    # apply them, and let the server reload
 ```
 
-Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
-count appears in a pill above the composer, with the update one click away.
+Or follow `@latest`, which OpenCode updates by itself.
 
 ## TUI
 
@@ -42,22 +41,19 @@ count appears in a pill above the composer, with the update one click away.
 | `ctrl+u` | clear the search |
 | `esc` | clear the search, else close |
 
-## GUI (Electron, frozen)
+## Desktop
 
-The same table as a side panel: `mod+shift+m`, `/models-pro`, or the session menu. Click a column to sort
-by it, a star to favourite, a row to switch. The search box, the scope buttons and a refresh sit above it.
-The refresh re-reads Go's catalogue too, not just the table: the credit column follows it.
-
-## OpenCode (Rune)
-
-`rune/` is the same table as a side panel: `⌘⇧L` (not `⌘⇧M`, which Rune binds to dictation), `/models-pro`, or the
+`gui/` is the same table as a side panel: `⌘⇧L` (not `⌘⇧M`, which Rune binds to dictation), `/models-pro`, or the
 command palette. Sort from the menu or by clicking a column, `all` / `favorites` / `paying` scopes, provider groups, a
 search, and the model in use pinned above the list; a click switches model.
 
-Two things differ from Electron. The sort, filters and groups are done by the server half (its `arranged` call,
-so the server half must be recent enough to answer it). And the favourites and the `recently used` order are **Rune's own**, read from
-a copy of its database and never written: the star is shown, not clicked, and a favourite is set with `⌘F` in Rune's
-own model picker. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+Two things differ from the terminal. The sort, filters and groups are done by the server half (its `arranged` call,
+so the server half must be recent enough to answer it). And the favourites and the `recently used` order are **Rune's own**, read on
+macOS, Windows (`%APPDATA%`) and Linux (`$XDG_DATA_HOME`, default `~/.local/share`) from the `rune-opencode`
+profile and its `.stable` variant, from a copy of its database and never written: the star is shown, not
+clicked, and a favourite is set with `⌘F` in Rune's own model picker. It installs in one step with the package:
+`opencode plugin add @rizal72/oc-models-pro`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+after each update of the package.
 
 ## How it works
 
@@ -67,10 +63,11 @@ own model picker. It is installed by hand for now, beside the server half: see *
 | int | catalog.stencil.so, cached 6 h |
 | tok/s | this machine's own sessions: last 7 days, or all history when that window is thin |
 | ~tok/s | Artificial Analysis, with a free key |
-| cred | the Go catalogue, cached 1 day, the GUI's refresh refetches, `opencode-go` only |
+| cred | the Go catalogue, cached 1 day, the desktop panel's refresh refetches, `opencode-go` only |
 
-Favourites and recents are the native picker's (`~/.local/state/opencode/model.json`), so both agree. The
-switch is the app's own path, never a write to the session or that file.
+Favourites and recents are the native picker's (`~/.local/state/opencode/model.json`), so both agree; the
+terminal's favourites path honours `XDG_STATE_HOME`. The switch is the app's own path, never a write to the
+session or that file.
 
 ## Optional: tok/s for models you have not run
 

@@ -3,8 +3,9 @@
 **Status: deprecated.** Since 2.4.0 the app updates what follows `@latest`, a range or a branch by itself, and in
 OpenCode (Rune) `Plugins.CheckUpdatesAsync` and `Plugins.UpdateAsync` are reserved to built-in plugins (api.md,
 *Capability* and the trust notes), so a Rune half could not do the one thing this plugin exists for. No Rune half is
-written; the Electron and terminal halves stay as they are, the package carries a deprecation notice on npm, and the
-owner no longer loads it. What follows is the record of what it did and why.
+written; the package is frozen as published, Electron-only, so it has no GUI half on 2.6; its terminal half stays
+as it is, it carries a deprecation notice on npm, and the owner no longer loads it. What follows is the record of
+what it did and why.
 
 The pill that says which installed plugins have a newer version, and the click that updates them. It exists
 because V2 checks and never applies: *"checks unpinned npm and Git plugins for updates
@@ -108,7 +109,7 @@ measured the same shape on its popover.
 
 The count is bare because the arrow and the rows say what it counts; the word lives in `title`, which is
 the capsule's accessible name and the popover's heading. `tone` colours the icon, never the label
-(`docs/gui-plugins.md`).
+(`docs/archive/gui-plugins.md`).
 
 The last three are *a pill never shows a stale value as fresh*: hiding is the fourth option and it is the
 wrong one.

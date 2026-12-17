@@ -1,6 +1,6 @@
 {
 	"name": "@rizal72/oc-notify",
-	"version": "0.1.2",
+	"version": "0.2.0",
 	"type": "module",
 	"description": "A notification on your phone when a turn ends, through ntfy: no account, no cloud of its own, and a settings page in the desktop app",
 	"repository": {
@@ -21,11 +21,11 @@
 	"exports": {
 		".": "./index.ts",
 		"./rpc": "./rpc.ts",
-		"./gui-experimental": "./dist/gui-experimental.cjs"
+		"./gui-experimental": "./gui/plugin.toml"
 	},
 	"files": [
 		"*.ts",
 		"README.md",
-		"dist"
+		"gui"
 	]
 }

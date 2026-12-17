@@ -144,43 +144,9 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 
 ## The header figure
 
-`Slot "session.header"`, order 12 — after the app's own figures and before its display control, the place
-[`oc-budget`](oc-budget.md)'s figure takes. It is a button with a gauge and the speed (the app's
-`speed-test`, at stroke 1.2 where the catalog draws at 1: every glyph here is heavier than the app's
-hairline); a click shows the panel
-or hides it and leaves its tab in the strip ([`gui-plugins.md`](gui-plugins.md), *Traps*), and the header's
-`compact` flag drops it to the glyph alone. The hint reads `TPS: <speed> t/s`, then the wait as `TTFT: <time>`
-on the second line — a dash when the step carries none, its figure red past ten seconds, the panel's own
-grammar — and the model's own name on the third, the provider prefix dropped, because some providers carry a
-second one (`openrouter/deepseek/…`) and the row has no room for it. The reason is appended to the third line
-when the figure is old or a revert is staged, so nothing is lost when only the glyph is drawn. The button declares its state to a screen reader
-with `aria-expanded`, and draws no plate of its own: the panel lives in the side region, so the header control
-looks untouched once the pointer leaves it — the app's own controls keep no background after a click either. It has no colour of its own: faint like the app's
-own figures, white with the hover, and red only when the wait was a queue — the one thing that breaks that grey
-at rest, the same grammar `oc-budget` follows with its warning tone.
-
-Its read is ten messages, newest first, and it takes the newest **measured** step in that page — not merely the
-newest closed assistant one, which may carry no speed at all (under 20 tokens or under 200 ms) or be a user
-message with a reply still streaming behind it. Ten, so a short reply or a tool-only step cannot push the last
-good figure out of the page; when the page holds no measured step the figure it already had stays, because a dash
-would say the session produced nothing. A failed read keeps that figure too and the hint carries its age
-(`· last read 12s`), since a figure from a failed read is not a fresh one. A staged revert is the one case that
-draws a dash: ten messages cannot find the message the panel cuts at, and showing a step the panel has dropped
-would be worse than showing none — the hint says a revert is staged.
-
-With the panel open the element draws the panel's own last measured step, which the panel publishes after every
-read: one figure, one clock, one revert cut, so the two cannot disagree. The panel's 2,000-message walk exists
-because it needs every step, the median and the revert point; the figure needs the last one, and a walk that size
-every five seconds would cost the session view for a number the header can get from one page. The clock runs only
-while the header's timeline is the one on screen: the slot stays mounted with a cached timeline, and a read there
-is a read for a view nobody is looking at; coming back to it reads at once rather than on the next tick.
-
-## Where it lives in the window
-
-`Panel "tps"`, side region, declared width 360, `closable: "hover"` — a thing you look at, not a dashboard that
-must always be there. Opened from the session panel's menu (`TPS Meter`), the palette (`TPS Meter`), or
-`/tps`. The app's own header already draws the context ring, the token count and the session cost, so this
-panel adds the dimension they lack.
+The Electron header figure and panel (the `session.header` slot, the tooltip, the declared panel width) are
+history: see `docs/archive/gui-plugins.md`. The header figure and panel that ship are drawn by the Psychoscript
+folder `plugins/oc-tps-meter/gui/`, described below.
 
 ## Reading the figures
 
@@ -191,12 +157,12 @@ which is the same reason `oc-models-pro` measures its own `tok/s` instead of bor
 
 ## The Rune half
 
-`rune/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`. The plugin
+`gui/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`. The plugin
 has no server half, so Rune loads this folder alone: `init.js` (header figure, panel, command, menu item),
-`data.js` (the reads), `metrics.js`, and the plugin's own `icons/speed-test.svg`, the path `gui.tsx` draws.
+`data.js` (the reads), `metrics.js`, and the plugin's own `icons/speed-test.svg`.
 
 **The metric is duplicated, and pinned.** A Rune folder imports nothing outside itself, and it does not load a
-`.ts` file or a symlink to one (measured: "module not found"). `rune/metrics.js` is a plain CommonJS port of
+`.ts` file or a symlink to one (measured: "module not found"). `gui/metrics.js` is a plain CommonJS port of
 `metrics.ts`; `metrics.rune.test.ts` runs both over the same fixtures and fails on any difference. A change to
 a threshold or a formula is made in both files.
 
@@ -205,7 +171,7 @@ a threshold or a formula is made in both files.
 which shapes everything here:
 - A message is reduced to a slim record (id, type, times, tokens, model, and the times of reasoning parts only)
   as each page arrives, never after the whole history is in memory.
-- The first read goes page by page (`PAGE`) up to a ceiling (`MAX`), as `gui.tsx` does. Later reads are
+- The first read goes page by page (`PAGE`) up to a ceiling (`MAX`), as the Electron half did. Later reads are
   incremental: the newest
   pages are merged by id until one page holds only messages already stored and closed, so a step that was open
   and is now closed is overwritten. A revert that appears, moves or is confirmed resets the store to a full
@@ -220,23 +186,24 @@ which shapes everything here:
 **The chart is boxes, not an image.** Every bar is a `ui.box` pinned in a clipped box, the two dashed lines
 are rows of small boxes, and an image-less `ui.surface` on top carries the pointer and the wheel (`x`, `dx`;
 the pointer leaving is the box's `onHover` with `entered: false`). Scroll is the plugin's own offset, with the
-same latch as `gui.tsx`: following the newest step until the user scrolls back, and only a scroll the user made
+same latch as the Electron half: following the newest step until the user scrolls back, and only a scroll the user made
 moves the latch. Only the bars in the window are built. Two other ways were tried and dropped: an SVG per frame
 through `Images.FromSvg` flickers, because every new image decodes off the UI thread and draws nothing for a
 frame (hovering made it blink, scrolling blanked the bars); and a scrolling container has no way to start at
 its right edge or to be moved by the plugin.
 
-**What differs from the Electron half**, all deliberate:
-- Numbers and times follow the interface language (`I18n.Number`, `I18n.Date`), where `gui.tsx` follows the
-  system's locale through `toLocaleString`. A Mac in Italian with the app in English shows `7,556,905` here
-  and `7.556.905` there. Counts of steps and models also take the separator; `gui.tsx` writes them bare.
+**What differs from the retired Electron half**, all deliberate:
+- Numbers and times follow the interface language (`I18n.Number`, `I18n.Date`), where the Electron half
+  followed the system's locale through `toLocaleString`. A Mac in Italian with the app in English shows
+  `7,556,905` here and `7.556.905` there. Counts of steps and models also take the separator; the Electron
+  half wrote them bare.
 - The hover time has no seconds, and the axis writes "Dec 9, 2:45 PM" instead of the numeric short form,
   because `I18n.Date` has no such styles.
 - The header's hint is the app's own, plain text: it cannot colour a slow TTFT red. The figure
   and the glyph still do.
 - The wheel over the chart pans the chart and never the panel; there is no native scrollbar.
 - A server that is not live asks nothing and shows nothing new: the header keeps its last figure, and a panel
-  with no reading yet keeps saying it is reading, where `gui.tsx` would report the failed request.
+  with no reading yet keeps saying it is reading, where the Electron half would report the failed request.
 - The panel is set to `PANEL_WIDTH` every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
   since declaring a width did not take. The width belongs to the side region, so the other tabs see it too.
   The first showing after a launch can land before the region takes a width and Rune signals nothing when it

@@ -53,8 +53,7 @@ opencode plugin check     # which of the installed packages are behind
 opencode plugin update    # apply them, and let the server reload
 ```
 
-Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
-count appears in a pill above the composer, with the update one click away.
+Or follow `@latest`, which OpenCode updates by itself.
 
 ## What it shows
 
@@ -103,11 +102,13 @@ a reload and a restart. Collapsed, the heading row keeps the paying wallet's fig
 marker, plus `stale 12m` when the last reading is old and `failed` when the last read failed: the body is
 gone, but those two cannot be. The desktop has no collapse; its popover opens and closes whole.
 
-## OpenCode (Rune)
+## Desktop
 
-`rune/` draws the same figure in the session header, with the same thresholds and colours, and the popover with the bars
+`gui/` draws the same figure in the session header, with the same thresholds and colours, and the popover with the bars
 of each window. The server half and its figures are the same as everywhere. Two small differences: the popover does not
-close itself when the figure disappears under it, and the bar's track is the app's own surface tone. It is installed by hand for now, beside the server half: see *Desktop: OpenCode (Rune)* in the [repository README](../../README.md).
+close itself when the figure disappears under it, and the bar's track is the app's own surface tone. It installs in
+one step with the package: `opencode plugin add @rizal72/oc-budget`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+after each update of the package.
 
 ## When something is missing, or wrong
 

@@ -1,8 +1,9 @@
 # Terminal TUI plugins — the record
 
 A TUI plugin draws inside the terminal: sidebar lines, footers, dialogs, panels, commands, routes. It is
-the second part of a plugin package, shipped as **`./tui`** beside the server part, and it is the stable
-half of ours — the GUI ones ride on an experimental API (`docs/gui-plugins.md`).
+the second part of a plugin package, shipped as **`./tui`** beside the server part. The desktop half is a
+Psychoscript folder (`docs/rune-plugins.md`); the old Electron GUI API is history, in
+`docs/archive/gui-plugins.md`.
 
 What a terminal shares with the desktop window — one server and many clients, the dev switch, and the fact
 that nothing draws before a session has a prompt — is in `docs/plugin-surfaces.md`. This record keeps only

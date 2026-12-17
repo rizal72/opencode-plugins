@@ -1,8 +1,9 @@
 # Client surfaces — the record
 
 A plugin package has three parts: the **server**, which owns state, and two clients that draw it — the
-terminal (`tui.tsx`, `docs/tui-plugins.md`) and the desktop window (`gui.tsx`, `docs/gui-plugins.md`).
-This record holds what the two clients share; each surface keeps its own traps.
+terminal (`tui.tsx`, `docs/tui-plugins.md`) and the desktop app (the Psychoscript folder `plugins/<name>/gui/`,
+`docs/rune-plugins.md`). This record holds what the two clients share; each surface keeps its own traps. The
+retired Electron window half is history, in `docs/archive/gui-plugins.md`.
 
 ## One server, many clients
 
@@ -45,17 +46,17 @@ Every surface a plugin draws into hangs off a screen, and the screens do not all
 | TUI `app` | every screen — the root of the slot tree | TUI plugins, *Slots* |
 | TUI `home.footer`, `home.footer.status` | the home screen | TUI plugins, *Slots* |
 | TUI `sidebar.content`, `sidebar.footer`, `session.composer.top` | a session | TUI plugins, *Slots* |
-| GUI `ComposerPill` | a mounted session composer | GUI plugins, *Composer pills* |
-| GUI panels, `session.header`, `session.panel.end` | a session | GUI plugins, *Panels*, *Slots* |
-| GUI `window.bottom` | the window | GUI plugins, *Slots* |
-| GUI `session.location.menu` | a session | GUI plugins, *Slots* |
+
+The Electron GUI slots that used to sit in this table (`ComposerPill`, panels, `session.header`,
+`session.panel.end`, `window.bottom`, `session.location.menu`) are history: see `docs/archive/gui-plugins.md`.
+The desktop app's slots come from the Psychoscript surface, recorded in `docs/rune-plugins.md`.
 
 So a plugin that draws in the sidebar or on a pill has nowhere to be until a session exists: a client opened
 fresh sits on its own start screen, and those two surfaces are not there. In the terminal that means until a
 message has been sent (measured 2026-10-30: the line appeared with the first prompt, never before). The
 footer is the opposite case — it is on the start screen too, which is why `home.footer` and
-`home.footer.status` exist — and a plugin that has to be visible earlier uses one of those, or
-`window.bottom` in the desktop; none of ours does today.
+`home.footer.status` exist — and a plugin that has to be visible earlier uses one of those; none of ours
+does today.
 
 ## Child processes
 

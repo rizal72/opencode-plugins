@@ -67,7 +67,7 @@ exits, SIGKILL included: a crash can never leave the machine awake for ever.
 In pi the assertion lives in the process that does the work, and in OpenCode that process is the
 server — the one process every client talks to. A level held by each client would be two answers to one
 machine-wide question, and two `caffeinate` children; so the level, the execution counter and the child
-live in the server half, and `tui.tsx` and `gui.tsx` are two views of one answer.
+live in the server half, and `tui.tsx` and the `gui/` folder are two views of one answer.
 
 This was not the first design. Measured 2026-10-16, the server's `ctx.event.subscribe()` was taken to
 carry catalogue events only — no `session.execution.*`, no server-side running state — which put the cup
@@ -96,44 +96,18 @@ from it, and the child is reaped at start so a plugin that is gone cannot leave 
 
 ## The desktop half
 
-A `session.header` slot, `order` 13 — the last of the band our own header figures take (`oc-budget` 11,
-`oc-tps-meter` 12), after the app's own figures and before its actions at 20. Distinct numbers, not one shared
-number: a tie is listed in contribution order, and a reloaded half contributes again, which shuffled the row
-without anyone asking (`docs/gui-plugins.md`, measured 2026-11-14).
-It sits with the app's own system facts, the context ring and the cost, because that is what it is: whether
-this machine is being kept awake, not a setting of the conversation in front of you. Ponytail's pill stays
-above the composer for the opposite reason — its level is a control you change on purpose, and a pill is
-one click where a header popover is two.
-
-The mark is the cup the terminal draws, not an imitation: **Material Design Icons' `coffee-outline`**
-(U+F06CA, Apache-2.0), the same glyph the badge prints, embedded as its published path at `viewBox 24` and
-coloured through `fill`. A `ComposerPill` could only choose from the app's icon set, which has no cup — the
-old half fell back to `monitor` — while a slot draws its own markup. It is lit in the success colour while
-`caffeinate` is up and inherits the faint header colour otherwise; the level is written beside it, and
-`compact` leaves the cup alone. The tooltip names the level in force, so the cup by itself still says which
-one.
-
-The four levels live in the popover, which is `header-menu.tsx`, lifted as it stands from `oc-budget`: the
-open state is ours, so a second click on the cup closes what the first opened, which the platform's
-`popover="auto"` cannot do — it dismisses on any click outside, and the trigger is outside, so the click that
-should close arrives at a button whose panel is already gone and reopens it. The pattern is the app's own,
-`packages/gui-plugins/src/details/popover.tsx`. The row in force carries a tick in the same success colour —
-drawn here rather than taken from `ctx.ui.Icon`, because the SDK's icon union is wider than the set the app
-draws and an absent name shows a `plus` with no error — and each row's detail is the `caffeinate` command it
-means. Picking closes the panel and writes the level.
-
-Both halves read the same `coffee.snapshot` and write the same `coffee.set`, over `rpc.ts`; neither
-decides whether the Mac is awake. The RPC definition carries an `events: {}` present and empty on purpose:
-a missing events map fails the whole plugin. One trap, about this plugin already existing: its new
-`./gui-experimental` is resolved only after `opencode service restart` (`docs/gui-plugins.md`, *Traps* —
-a rebuilt bundle, once the half is known, reaches the open windows on its own).
+The Electron desktop half is history: its slot, the cup glyph and the header popover are recorded in
+`docs/archive/gui-plugins.md`. The desktop half that ships is the Psychoscript folder `plugins/oc-coffee/gui/`.
 
 ## The Rune half
 
-`rune/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`; the server
-half serves it unchanged. The cup and the tick are the plugin's own `icons/*.svg`, the same paths `gui.tsx`
-draws, so neither depends on the app's icon set. It keeps the poll, the last good reading, the closing of the
-panel when the reading goes, the error toast, and no tooltip on the cup while its panel is open.
+`gui/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`; the
+server half serves it unchanged. The cup and the tick are the plugin's own `icons/*.svg`, so neither depends
+on the app's icon set. It keeps the poll, the last good reading, the closing of the panel when the reading
+goes, the error toast, and no tooltip on the cup while its panel is open.
+
+`plugin.toml` declares `os` as macOS, so the desktop app does not load this half on Windows or Linux; the
+server half already reports the platform as unsupported there.
 
 ## The badge
 

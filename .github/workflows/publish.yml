@@ -7,10 +7,10 @@ name: publish
 # Publishes the plugins whose version is not on the registry yet. No token and no secret: npm accepts
 # this workflow through OIDC, with the trusted publisher configured per package on npmjs.com.
 #
-# The repository holds sources: `tui.tsx`, `gui.tsx`, no compiled half and no `dist/`. The two builds and
-# the manifest rewrite happen here, in the runner, because a `.tsx` inside `node_modules` is compiled by
-# the host with the wrong JSX runtime and the plugin stops existing — the failure a user hit on
-# 2026-10-25. So the package the registry receives is a function of a commit, produced once, on the way
+# The repository holds sources: `tui.tsx` and the `gui/` folder, no compiled half and no `dist/`. The
+# TUI build and the manifest rewrite happen here, in the runner, because a `.tsx` inside `node_modules` is
+# compiled by the host with the wrong JSX runtime and the plugin stops existing — the failure a user hit
+# on 2026-10-25. So the package the registry receives is a function of a commit, produced once, on the way
 # out; nothing generated is committed.
 on:
   push:
@@ -53,10 +53,10 @@ jobs:
       - name: Compile the halves
         run: |
           node scripts/build-tui.mjs --out plugins
-          node scripts/build-gui.mjs
 
       # What the registry gets is not what the repository holds: `./tui` points at the compiled file, and
-      # the whitelist drops every `.tsx`. `dist/` rides along only for the packages that build a GUI half.
+      # the whitelist drops every `.tsx`. `gui/` ships for the packages that declare it. Nothing builds the
+      # Electron `dist/` any more, so the two frozen packages are never released from here.
       - name: Rewrite the manifests
         run: |
           set -eu
@@ -70,7 +70,7 @@ jobs:
               const manifest = JSON.parse(fs.readFileSync(file, "utf8"))
               manifest.exports = { ...manifest.exports, "./tui": "./tui.js" }
               const declared = Array.isArray(manifest.files) ? manifest.files : []
-              manifest.files = ["*.ts", "!*.test.ts", "tui.js", "README.md", ...(declared.includes("dist") ? ["dist"] : [])]
+              manifest.files = ["*.ts", "!*.test.ts", "tui.js", "README.md", ...(declared.includes("gui") ? ["gui"] : [])]
               fs.writeFileSync(file, JSON.stringify(manifest, null, "\t") + "\n")
             ' "${dir}package.json"
           done

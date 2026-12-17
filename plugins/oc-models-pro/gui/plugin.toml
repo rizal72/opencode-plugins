@@ -1,8 +1,7 @@
 id = "models-pro"
 name = "Models Pro"
-version = "0.1.0"
-# 1.15: Server.RpcAsync, Layout.SideWidth/ResizeSide and the request timeout.
-contract = "1.15"
+version = "0.6.0"
+contract = "1.20"
 description = "A side panel that compares and sorts the model catalogue: prices, context, intelligence, speed and the Go credit"
 entry = "init.js"
 # Server.RpcAsync is a server call: a third-party plugin is default-deny without this.

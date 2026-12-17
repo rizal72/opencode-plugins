@@ -11,5 +11,6 @@
     "noUnusedLocals": true,
     "types": ["node"]
   },
-  "include": ["plugins/**/*.ts", "plugins/**/*.tsx", "types/**/*.d.ts"]
+  "include": ["plugins/**/*.ts", "plugins/**/*.tsx", "types/**/*.d.ts"],
+  "exclude": ["plugins/oc-plugin-updates/**", "plugins/oc-ponytail-widget/**"]
 }

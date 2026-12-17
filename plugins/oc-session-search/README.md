@@ -30,8 +30,7 @@ opencode plugin check     # which of the installed packages are behind
 opencode plugin update    # apply them, and let the server reload
 ```
 
-Or install [`@rizal72/oc-plugin-updates`](https://www.npmjs.com/package/@rizal72/oc-plugin-updates): the
-count appears in a pill above the composer, with the update one click away.
+Or follow `@latest`, which OpenCode updates by itself.
 
 ## How it works
 

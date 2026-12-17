@@ -5,9 +5,9 @@
 // beside the source wins and the local TUI half runs that build — frozen, silently, however often the
 // `.tsx` is edited afterwards. `git status` cannot catch it: `plugins/*/tui.js` is ignored, which is how
 // four plugins stayed stale through a whole evening of edits (2026-10-27). Hence a check, not a rule.
-import { execFileSync } from "node:child_process"
-import { existsSync, readFileSync, readdirSync } from "node:fs"
-import { join } from "node:path"
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs"
+import { join, relative } from "node:path"
+import { Script } from "node:vm"
 
 const root = new URL("..", import.meta.url).pathname
 const plugins = join(root, "plugins")
@@ -24,54 +24,48 @@ if (found.length) {
 }
 console.log("check-source ok: no tui.js beside a tui.tsx")
 
-// Fails when a GUI half imports the raw `createEffect`. A half synchronises through `createKeyed` from
-// `@opencode/plugin/gui`: the SDK follows the plugin's lifetime and its dependencies' restarts, and a
-// hand-written effect does not know when to die — plugin reload, server restart, window closed
-// (`docs/gui-plugins.md`). The list below is the debt: the halves that predate the rule. A name leaves it
-// as its file migrates, and once it is empty the check polices every half. Limit: it watches the import,
-// so a new `createEffect` inside a listed file is not caught.
-const legacy = new Set(["oc-budget", "oc-coffee", "oc-git", "oc-models-pro", "oc-ponytail-widget"])
-const halves = readdirSync(plugins, { withFileTypes: true })
-	.filter((entry) => entry.isDirectory())
-	.map((entry) => entry.name)
-	.filter((name) => existsSync(join(plugins, name, "gui.tsx")))
-const importsEffect = (name) => {
-	const source = readFileSync(join(plugins, name, "gui.tsx"), "utf8")
-	const imports = source.matchAll(/import\s+((?:(?!\bfrom\b)[\s\S])*?)\s+from\s*["']solid-js["']/g)
-	return [...imports].some((match) => /\bcreateEffect\b/.test(match[1]))
-}
-const plain = halves.filter((name) => !legacy.has(name) && importsEffect(name))
-const stale = [...legacy].filter((name) => halves.includes(name) && !importsEffect(name))
 
-if (plain.length || stale.length) {
-	if (plain.length) {
-		console.error("a GUI half imports createEffect from solid-js — use createKeyed from @opencode/plugin/gui:")
-		for (const name of plain) console.error("  plugins/" + name + "/gui.tsx")
-		console.error("the SDK follows the plugin's lifetime; the rule and the tolerated sites are in docs/gui-plugins.md")
+// Fails when a package's GUI half would not reach the app as written. The app loads `gui/` from the installed
+// package only through the `./gui-experimental` export, reads nothing but the manifest, scripts, locales and
+// icons, and shows the manifest's own version in its plugin list; the scripts are CommonJS, which no other check
+// here parses. Every miss below ships silently: the package installs and the desktop half is not there.
+const ALLOWED = /^(plugin\.toml|[^/]+\.js|[^/]+\/[^/]+\.js|locales\/[^/]+\.json|icons\/[^/]+\.svg)$/
+const problems = []
+const walk = (dir) =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		// npm drops `.DS_Store`, and the app reads no dot file: neither can break what ships.
+		if (entry.name.startsWith(".")) return []
+		const path = join(dir, entry.name)
+		return entry.isDirectory() ? walk(path) : [path]
+	})
+for (const name of readdirSync(plugins)) {
+	const gui = join(plugins, name, "gui")
+	if (!existsSync(join(gui, "plugin.toml"))) continue
+	const manifest = JSON.parse(readFileSync(join(plugins, name, "package.json"), "utf8"))
+	const toml = readFileSync(join(gui, "plugin.toml"), "utf8")
+	if (manifest.exports?.["./gui-experimental"] !== "./gui/plugin.toml")
+		problems.push(`${name}: ./gui-experimental must be "./gui/plugin.toml"`)
+	if (!manifest.files?.includes("gui")) problems.push(`${name}: "files" must list "gui"`)
+	const version = toml.match(/^version = "([^"]*)"$/m)?.[1]
+	if (version !== manifest.version)
+		problems.push(`${name}: gui/plugin.toml version ${version} differs from package.json ${manifest.version}`)
+	const entry = toml.match(/^entry = "([^"]*)"$/m)?.[1] ?? "init.js"
+	if (!existsSync(join(gui, entry))) problems.push(`${name}: entry gui/${entry} is missing`)
+	for (const file of walk(gui)) {
+		const rel = relative(gui, file)
+		if (lstatSync(file).isSymbolicLink()) problems.push(`${name}: gui/${rel} is a symlink`)
+		else if (!ALLOWED.test(rel)) problems.push(`${name}: gui/${rel} is a file the app never reads`)
+		else if (rel.endsWith(".js"))
+			try {
+				new Script("(function (exports, require, module) {" + readFileSync(file, "utf8") + "\n})", { filename: file })
+			} catch (error) {
+				problems.push(`${name}: gui/${rel} does not parse: ${error.message}`)
+			}
 	}
-	if (stale.length) {
-		console.error("these no longer import createEffect — drop them from the allow-list in this check:")
-		for (const name of stale) console.error("  " + name)
-	}
+}
+if (problems.length) {
+	console.error("a GUI half would not reach the app as written:")
+	for (const line of problems) console.error("  " + line)
 	process.exit(1)
 }
-// A listed half whose package moved is the moment to migrate it, not a failure: a note, silent on every
-// other commit, and it dies with the list.
-try {
-	const moved = new Set(
-		execFileSync("git", ["-C", root, "status", "--porcelain"], { encoding: "utf8" })
-			.split("\n")
-			.map((line) => line.slice(3).split("/")[1]),
-	)
-	for (const name of legacy)
-		if (moved.has(name))
-			console.error(
-				`note: plugins/${name} moved, and its GUI half still imports createEffect — migrate it to createKeyed or the list carries it further`,
-			)
-} catch {}
-
-console.log(
-	legacy.size
-		? `check-source ok: no unlisted createEffect (${legacy.size} legacy GUI halves listed)`
-		: "check-source ok: no createEffect in a GUI half",
-)
+console.log("check-source ok: every gui/ half is exported, listed, versioned and parses")
