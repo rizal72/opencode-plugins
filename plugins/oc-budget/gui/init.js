@@ -26,8 +26,13 @@ function payingWallet(model) {
 	return "none";
 }
 
+function claudeFor(snapshot, model) {
+	const own = model?.providerID === "claude-agent" && model.modelID ? snapshot?.cx?.[model.modelID] : undefined;
+	return own ?? snapshot?.cl;
+}
+
 function connected(snapshot) {
-	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl);
+	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl || snapshot?.cx);
 }
 
 function ageText(ms) {
@@ -312,7 +317,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		const rolling = windowPercent(go?.rolling);
 		const weekly = windowPercent(go?.weekly);
 		const monthly = windowPercent(go?.monthly);
-		const cl = value.cl;
+		const cl = claudeFor(value, model);
 		const clRolling = windowPercent(cl?.rolling);
 		const clWeekly = windowPercent(cl?.weekly);
 		const zen = value.zen?.available ?? value.zen?.balance;

@@ -1,6 +1,6 @@
 id = "budget"
 name = "Budget"
-version = "0.3.0"
+version = "0.3.1"
 contract = "1.20"
 description = "The figure in the session header and the block behind it: what pays, and every wallet"
 # 1.20 gates Server.RpcAsync behind server-write for installed plugins.

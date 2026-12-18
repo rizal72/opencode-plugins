@@ -22,6 +22,7 @@ import {
 	WINDOW_LABEL,
 	ageText,
 	bindingWindow,
+	claudeFor,
 	connected,
 	countdown,
 	payingWallet,
@@ -225,7 +226,7 @@ export default Plugin.define({
 		/** Claude's subscription quota: two windows in GO's shapes, and nothing printed for a reset the
 		 *  answer does not carry. Silent when the wallet is absent. */
 		const claudeRows = (out: any[]) => {
-			const cl = snapshot()?.cl
+			const cl = claudeFor(snapshot(), model())
 			if (!cl) return
 			if (cl.error) {
 				out.push(<text fg={DIM}>Claude —</text>)
@@ -390,10 +391,11 @@ export default Plugin.define({
 				}
 				if (wallet === "cl") {
 					// The week is the number, as the month is GO's; the colour is the window that binds.
-					const percent = windowPercent(snap?.cl?.weekly)
+					const cl = claudeFor(snap, model())
+					const percent = windowPercent(cl?.weekly)
 					return {
-						color: goColor(bindingWindow(snap?.cl)?.percent ?? null),
-						body: percent === null || snap?.cl?.error ? "CL —" : `CL ${Math.round(percent)}%`,
+						color: goColor(bindingWindow(cl)?.percent ?? null),
+						body: percent === null || cl?.error ? "CL —" : `CL ${Math.round(percent)}%`,
 						marker: "",
 					}
 				}

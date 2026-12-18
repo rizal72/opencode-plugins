@@ -25,12 +25,27 @@ override that level, and the server sends on a finished turn, on a permission re
 clears the notification when the session is read. A plugin joins at `ctx.experimental.push.hook("send")`,
 which runs before the send: it may rewrite the title, the body and `attention`, or set `skip`.
 
+A plugin can also send its own: `ctx.experimental.push.send({ id, sessionID, title?, body, attention? })`, and
+`clear(ids)` to take one back. The notification must name a session, which is what a tap opens; an unknown
+session fails the call, and with no phone registered it does nothing. The server clears a plugin's notification
+only when its session is archived or deleted. The raw device routes are not on `ctx`: a plugin cannot list or
+patch devices, only send, clear and hook.
+
 Those routes ship and validate (`PUT /api/experimental/push/device/<id>` takes `callbackURL`, `expiresAt`,
-`publicKey`, `platform`, `name` and an optional level), but **no client calls them yet**: measured 2026-12-07 on
-2.4.5, the app asks only for the companion plugin (`POST /api/rpc/mobile-notifications/pair`) and never touches
-`/api/experimental/push`. An empty `devices` list therefore means "no phone registered a device", never "the
-app is not paired": the app pairs with a session cookie and sends a per-prompt callback, which is a different
-mechanism, and the mobile browser is the web UI on that cookie, not a push device.
+`publicKey`, `platform`, `name` and an optional level), but **the iOS app does not call them**: measured
+2026-12-07 on 2.4.5 and again 2026-12-18 on 2.6.1, with the app in daily use for a month, `devices` is empty and
+the app asks only for the companion plugin (`POST /api/rpc/mobile-notifications/pair`). An empty `devices` list
+therefore means "no phone registered a device", never "the app is not paired": the app pairs with a session
+cookie and sends a per-prompt callback, which is a different mechanism, and the mobile browser is the web UI on
+that cookie, not a push device. The Android app does register: its parity doc says its notification page
+controls the phone through the push API and has no plugin rows. The iOS source on the app repo's dev branch
+(`anomalyco/opencode-mobile`) still shows a "Notify Plugin" row and no push registration; the store listing's
+release notes say nothing either way.
+
+The companion (`opencode-mobile-notifications`) has not moved since its 0.1.2 and its repository is gone. It
+never reads `/api/experimental/push` and carries no logic that removes itself when a device registers. Its
+successor, `opencode-mobile/push-plugin`, says it steps aside once the server's built-in push accepts the
+relay, which any https relay does since the built-in push took any callback URL.
 
 The two channels coexist on purpose, and each covers what the other cannot. The companion plugin
 (`opencode-mobile-notifications`) notifies a run prompted from the app: the prompt carries
@@ -40,10 +55,32 @@ is in use, which is right, the phone asked for it. `oc-notify` covers the other 
 and only past `awayAfter`. The one overlap is *Always Notify* together with `mode: away`, which sends two alerts
 for the same turn; that switch stays an exception.
 
-The check to make when a new app build arrives: `devices` non-empty, or the plugin asked to `remove` itself,
-which the apps do once they register on the built-in push, so that each event reaches the phone once.
+The check to make when a new iOS build arrives: `opencode api get /api/experimental/push` shows a non-empty
+`devices`. The plugin's own removal is not a signal: nothing in the installed companion does it. When a device
+does register while the companion stays installed, a turn started from the phone may reach it twice, once per
+channel; that needs one measurement before the companion is dropped from the config.
 
-The change, file by file, when the check passes:
+An open upstream request asks for the same behaviour as `mode: away`: hold phone pushes while the person is
+active on the computer. The `send` hook can hold them, but no presence signal exists in the SDK, so the
+`ioreg` idle counter stays ours.
+
+## The native channel, when it can be chosen
+
+The setting would be `channel`, a key of the same file: `ntfy` (the default, so an existing install changes
+nothing), `native` or `both`. `both` sends two alerts for one turn and exists for the changeover and for
+testing. The text is oc-notify's in the native channel too, `finished HH:MM · <agent>`, because the `send`
+hook may rewrite `body`. It needs a registered device, so on an iPhone it is useless until the check above
+passes; an Android phone already qualifies.
+
+Where it plugs in: `channel` joins `Config`, the snapshot and the `set` schema; `save()` stops requiring a
+`topic` when the channel has no ntfy; `experimental.idle` sends to ntfy only for `ntfy` and `both`; the
+`send` hook, for `native` and `both`, applies `mode` and `awayAfter` to `turn` notifications by setting
+`skip`, rewrites the body, and lets permission and form alerts through. The page gets a channel menu and shows
+the topic field only when ntfy is in it.
+
+### If the native channel replaces ntfy
+
+The change, file by file:
 
 - `index.ts`: the `experimental.idle` hook and the ntfy `fetch` go; a `push` send hook reads the config and
   sets `skip`. The sent-map, the quiet window, the prompt hook, `session.get` and the child and background
@@ -59,9 +96,9 @@ The change, file by file, when the check passes:
 - `README.md` and this doc: the channel section follows the new transport; this section stays as the reason.
 
 What the switch buys: a payload encrypted for the phone's key, permission and form alerts the plugin never sent,
-and the same Apple Watch mirroring. What it costs: the text is the server's, a plain `Finished` or `Failed`,
-where the ntfy body named the agent and the time. The callback URL still points at a relay, OpenCode's own, so
-what leaves is the third party and the clear text, not the relay itself.
+a tap that opens the session, and the same Apple Watch mirroring. The server's own text is a plain `Finished` or
+`Failed`; the hook can restore the agent and the time. The callback URL still points at a relay, OpenCode's
+own, so what leaves is the third party and the clear text, not the relay itself.
 
 ## The trigger
 

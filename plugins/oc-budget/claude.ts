@@ -207,6 +207,11 @@ function binary(): string {
 	return name
 }
 
+/** One directory, one spelling: `~` expanded and the path resolved, so the cache and the callers agree. */
+export function canonicalDir(dir: string): string {
+	return resolvePath(home(dir))
+}
+
 function childEnv(configDir: string | undefined): NodeJS.ProcessEnv {
 	if (!configDir) return process.env
 	const dir = resolvePath(home(configDir))

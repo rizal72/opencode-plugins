@@ -35,9 +35,19 @@ export function payingWallet(model: ModelRef | undefined): Wallet {
 	return "none"
 }
 
+/** The Claude quota of the model on screen: a model with a `configDir` of its own is another account and
+ *  has its own entry; any other model reads the provider's. */
+export function claudeFor(
+	snapshot: BudgetSnapshot | null | undefined,
+	model: ModelRef | undefined,
+): BudgetSnapshot["cl"] {
+	const own = model?.providerID === "claude-agent" && model.modelID ? snapshot?.cx?.[model.modelID] : undefined
+	return own ?? snapshot?.cl
+}
+
 /** Any wallet at all: absent is a state, an error is still a wallet — the doc, No provider connected. */
 export function connected(snapshot: BudgetSnapshot | null | undefined): boolean {
-	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl)
+	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl || snapshot?.cx)
 }
 
 /** How old a reading is, in the shortest form that still says something — both surfaces say it. */

@@ -2,7 +2,7 @@
 // never from a file of ours, reads every wallet and caches the snapshot so both surfaces are pure
 // rendering. The endpoints, the two ways into the Go meters and the absence-versus-fault rule are the
 // doc's — docs/oc-budget.md, The four wallets and Credentials.
-import { createClaudeReader } from "./claude.ts"
+import { canonicalDir, createClaudeReader } from "./claude.ts"
 import type { ClaudeReader } from "./claude.ts"
 import { Budget } from "./rpc.ts"
 import type { BudgetSnapshot, UsageWindow } from "./rpc.ts"
@@ -232,22 +232,58 @@ async function collectZen(ctx: any): Promise<BudgetSnapshot["zen"]> {
 	}
 }
 
+/** A provider or model `configDir` setting: one directory, or a list whose first usable entry is read. The
+ *  reader's own normalisation, so two spellings of one directory are one account. */
+function firstDir(raw: unknown): string | undefined {
+	const entries = Array.isArray(raw) ? raw : [raw]
+	const dir = entries.find((entry) => typeof entry === "string" && entry)
+	return dir ? canonicalDir(dir) : undefined
+}
+
 /** The Claude subscription has no credential to resolve: the CLI reads its own account, and the wallet
- *  exists only while the `claude-agent` integration is connected. */
-async function collectClaude(ctx: any, reader: ClaudeReader): Promise<BudgetSnapshot["cl"]> {
+ *  exists only while the `claude-agent` integration is connected. `cl` is the provider's account; a model
+ *  that sets its own `configDir` is another account, read once per directory and listed in `cx` under the
+ *  model's id, so each surface picks the quota of the model it is showing. */
+async function collectClaude(
+	ctx: any,
+	reader: ClaudeReader,
+): Promise<{ cl: BudgetSnapshot["cl"]; cx?: BudgetSnapshot["cx"] }> {
 	try {
-		if (!(await ctx.integration.connection.active("claude-agent"))) return undefined
+		if (!(await ctx.integration.connection.active("claude-agent"))) return { cl: undefined }
 		// `GET /api/provider/claude-agent` is the same shape the client's promise API returns.
 		const record: any = await ctx.provider.get({ providerID: "claude-agent" })
 		const settings = record?.data?.settings
 		// A key, a token or a custom base URL means that traffic is not the subscription.
-		if (settings?.apiKey || settings?.authToken || settings?.baseURL) return undefined
-		// Several accounts: the provider takes a list, and only the first is read.
-		const raw = settings?.configDir
-		const configDir = Array.isArray(raw) ? raw[0] : raw
-		return await reader.read(typeof configDir === "string" && configDir ? configDir : undefined)
+		if (settings?.apiKey || settings?.authToken || settings?.baseURL) return { cl: undefined }
+		const base = firstDir(settings?.configDir)
+
+		// The other accounts live on the models. Read beside the provider's own account, not after it (the
+		// clients give the whole snapshot fifteen seconds), and never let them take that reading down.
+		const others = async (): Promise<NonNullable<BudgetSnapshot["cx"]>> => {
+			const cx: NonNullable<BudgetSnapshot["cx"]> = {}
+			try {
+				const listed: any = await ctx.model.list({})
+				const models: any[] = listed?.data ?? listed ?? []
+				const byDir = new Map<string, string[]>()
+				for (const model of models) {
+					if (model?.providerID !== "claude-agent" || typeof model.id !== "string") continue
+					const dir = firstDir(model.settings?.configDir)
+					if (!dir || dir === base) continue
+					byDir.set(dir, [...(byDir.get(dir) ?? []), model.id])
+				}
+				await Promise.allSettled(
+					[...byDir].map(async ([dir, ids]) => {
+						const reading = await reader.read(dir)
+						for (const id of ids) cx[id] = reading
+					}),
+				)
+			} catch {}
+			return cx
+		}
+		const [cl, cx] = await Promise.all([reader.read(base), others()])
+		return { cl, cx: Object.keys(cx).length ? cx : undefined }
 	} catch (error) {
-		return { error: message(error) }
+		return { cl: { error: message(error) } }
 	}
 }
 
@@ -282,14 +318,14 @@ export default {
 
 		function collect(): Promise<BudgetSnapshot> {
 			return (async () => {
-				const [go, ds, or, zen, cl] = await Promise.all([
+				const [go, ds, or, zen, claudeWallets] = await Promise.all([
 					collectGo(ctx),
 					collectDeepSeek(ctx),
 					collectOpenRouter(ctx),
 					collectZen(ctx),
 					collectClaude(ctx, claude),
 				])
-				return { at: Date.now(), go, ds, or, zen, cl }
+				return { at: Date.now(), go, ds, or, zen, ...claudeWallets }
 			})()
 		}
 

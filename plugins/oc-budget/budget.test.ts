@@ -6,7 +6,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { bindingWindow, connected, payingWallet, windowPercent } from "./budget.ts"
+import { bindingWindow, claudeFor, connected, payingWallet, windowPercent } from "./budget.ts"
 
 test("a snapshot with no wallet is an account with nothing connected", () => {
 	assert.equal(connected(null), false)
@@ -81,6 +81,18 @@ test("Claude binds on its own two windows", () => {
 		key: "rolling",
 		percent: 96,
 	})
+})
+
+test("a Claude model with its own account reads that account's quota", () => {
+	const personal = { weekly: { percent: 10 } }
+	const work = { weekly: { percent: 80 } }
+	const snapshot = { at: 0, cl: personal, cx: { "opus-kalpa": work } }
+	assert.equal(claudeFor(snapshot, { providerID: "claude-agent", modelID: "opus-kalpa" }), work)
+	assert.equal(claudeFor(snapshot, { providerID: "claude-agent", modelID: "opus" }), personal)
+	assert.equal(claudeFor(snapshot, undefined), personal)
+	// Another provider's model id is never looked up among the Claude accounts.
+	assert.equal(claudeFor(snapshot, { providerID: "opencode-go", modelID: "opus-kalpa" }), personal)
+	assert.equal(claudeFor({ at: 0 }, { providerID: "claude-agent", modelID: "opus-kalpa" }), undefined)
 })
 
 test("a Go model stays on Go when a window is spent", () => {

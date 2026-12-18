@@ -67,6 +67,15 @@ export const Budget = Rpc.define({
 						},
 						additionalProperties: false,
 					},
+					/** Other Claude accounts, by model id: a model that sets its own `configDir`. */
+					cx: {
+						type: "object",
+						additionalProperties: {
+							type: "object",
+							properties: { rolling: Window, weekly: Window, error: { type: "string" } },
+							additionalProperties: false,
+						},
+					},
 					zen: {
 						type: "object",
 						properties: {
@@ -111,6 +120,7 @@ export interface BudgetSnapshot {
 		error?: string
 	}
 	cl?: { rolling?: UsageWindow; weekly?: UsageWindow; error?: string }
+	cx?: Record<string, { rolling?: UsageWindow; weekly?: UsageWindow; error?: string }>
 	zen?: { balance?: number; available?: number; error?: string }
 }
 

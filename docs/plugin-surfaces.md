@@ -31,6 +31,12 @@ that is now listening. A variable that did not arrive says so; it never looks li
 what it closed: the app through its bundle, a terminal in a new Ghostty window on the same command line.
 `--help` names the shape.
 
+**Editing a server half in the checkout needs no service restart.** Measured on `oc-budget` (a new field in the
+snapshot, a changed schema in `rpc.ts`): the running server answered with the new shape without being touched,
+so the file is reloaded on its own. The trap is narrower: a *new export* in a module the server already imported
+stays invisible until `opencode service restart` (`../OpenCode/AGENTS.md`, Gotchas). The desktop app's "reload
+the plugin" prompt is the `gui/` half only, whose folder hash changed.
+
 **Every plugin carries a switch for the states a real machine cannot produce** — a wallet nobody has
 connected, an update that is not there. One environment variable, read by the half that computes the
 state, inert unless it is set, named after the plugin. It answers **before** any cache and is never

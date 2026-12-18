@@ -65,6 +65,17 @@ child as `CLAUDE_CONFIG_DIR`, a leading `~` expanded, while a value that resolve
 unset, because setting the variable makes the CLI read a different Keychain item. A provider with its own
 `apiKey`, `authToken` or `baseURL` is not the subscription, and carries no Claude wallet.
 
+**More than one account.** A model can carry its own `settings.configDir` (a work login beside a personal
+one). The snapshot's `cl` is the provider's account; `cx` maps each such model's catalogue **id** (not its
+`modelID`, which two models of different accounts can share) to the reading of its directory, one CLI read per
+distinct directory (spellings of one path are normalised first), through the same one-minute cache, started
+beside the provider's own read so the snapshot stays inside the clients' RPC timeout. Each surface picks
+`cx[model id] ?? cl` for the model it shows (`claudeFor`, mirrored in the desktop half), so the choice of
+account itself needs no read. Before this, the
+provider's account was shown whatever model was selected. The key is the id the picker reports as `modelID`:
+measured on both the terminal and the desktop app, which report the catalogue id. A client that reported the
+catalogue's `modelID` instead would make the two accounts indistinguishable, and the provider's reading would win.
+
 An integration can hold **several credentials with one active**, which is what makes account switching
 free: `connection.active` follows the active one, so the widget never needs to know there is more than
 one account.

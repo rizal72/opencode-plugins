@@ -37,7 +37,9 @@ The Claude wallet is different: it exists while the **Claude Agent** provider is
 Code's own login (`claude auth login`), and the numbers come from that official `claude` CLI. The provider's
 `settings.configDir` (one directory, or a list whose first entry is read) is handed to the CLI as
 `CLAUDE_CONFIG_DIR`, so a dedicated login is read instead of the default one; a login that resolves to the
-default directory is left without the variable. With several accounts, only the first is shown. A provider
+default directory is left without the variable. A model that sets its own `settings.configDir` is another
+account: its quota is read from that directory and shown while that model is selected, and every other model
+shows the provider's account. In a list, only the first entry is read. A provider
 that sets its own `apiKey`, `authToken` or `baseURL` is not the subscription and carries no Claude wallet.
 The CLI must be **2.1.325 or newer**: older or unreadable, the wallet shows a one-line error and the CLI is
 never asked for usage.
