@@ -84,6 +84,8 @@ const server = (messages: any[]) => {
 		nested: false,
 		failSession: false,
 		failMessages: false,
+		limitBytes: 32 << 20,
+		refused: 0,
 		messageRequests: 0,
 		sessionRequests: 0,
 		orderOnCursor: 0,
@@ -103,11 +105,24 @@ const server = (messages: any[]) => {
 			const data = []
 			for (let i = all.length - 1 - offset; i >= 0 && data.length < limit; i -= 1) data.push(all[i])
 			const reached = offset + data.length
-			return Promise.resolve({
-				ok: true,
-				status: 200,
-				json: { data, cursor: { next: reached < all.length ? "p" + reached : null, previous: null } },
-			})
+			const json = { data, cursor: { next: reached < all.length ? "p" + reached : null, previous: null } }
+			const text = JSON.stringify(json)
+			if (Buffer.byteLength(text) > state.limitBytes) {
+				state.refused += 1
+				return Promise.resolve({
+					ok: false,
+					status: 0,
+					error:
+						"GET " +
+						path +
+						": body length Some(" +
+						Buffer.byteLength(text) +
+						") exceeds " +
+						state.limitBytes +
+						" bytes",
+				})
+			}
+			return Promise.resolve({ ok: true, status: 200, json, text })
 		}
 		if (/^\/api\/session\/[^/]+$/.test(base)) {
 			state.sessionRequests += 1
@@ -235,6 +250,36 @@ test("a failed message request rejects with its status", async () => {
 	const state = server(history(10))
 	state.failMessages = true
 	await assert.rejects(store(state).read("ses-1"), { message: "HTTP 500" })
+})
+
+test("a page the app refuses for its size is asked again smaller and loses nothing", async () => {
+	const all = history(450)
+	const state = server(all)
+	state.limitBytes = 20_000
+	const reading = await store(state).read("ses-1")
+	assert.ok(state.refused > 0, "the stub refused at least one page")
+	assert.equal(reading.truncated, false)
+	assert.equal(reading.revertLost, false)
+	assert.deepEqual(shape(reading.summary), shape(expected(all)))
+})
+
+test("a single message over the app's limit is an error, not a silent gap", async () => {
+	const state = server(history(10))
+	state.limitBytes = 100
+	await assert.rejects(store(state).read("ses-1"), { message: /exceeds 100 bytes/ })
+})
+
+test("a refused header page is walked page by page and still finds the step", async () => {
+	const all = history(450)
+	for (let i = 442; i < 450; i += 1) {
+		all[i] = { id: "msg-" + i, type: "user", time: all[i].time, content: all[i].content }
+	}
+	// The newest 8 are user messages; the nearest assistant step within the header's 10 is msg-441.
+	const state = server(all)
+	state.limitBytes = 1000
+	const head = await store(state).header("ses-1")
+	assert.ok(state.refused > 0, "the stub refused at least one header page")
+	assert.equal(head.step.id, "msg-441")
 })
 
 test("header returns the newest measured step and the revert flag", async () => {

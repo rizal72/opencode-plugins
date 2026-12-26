@@ -171,11 +171,21 @@ a threshold or a formula is made in both files.
 which shapes everything here:
 - A message is reduced to a slim record (id, type, times, tokens, model, and the times of reasoning parts only)
   as each page arrives, never after the whole history is in memory.
-- The first read goes page by page (`PAGE`) up to a ceiling (`MAX`), as the Electron half did. Later reads are
+- The first read goes page by page up to a ceiling (`MAX`), as the Electron half did. Later reads are
   incremental: the newest
   pages are merged by id until one page holds only messages already stored and closed, so a step that was open
   and is now closed is overwritten. A revert that appears, moves or is confirmed resets the store to a full
   read, because the messages it removed are not reported as removed.
+- **A message page is sized by its weight, not by message count.** The app refuses a message response over its
+  inline budget (`MESSAGE_INLINE_LIMIT` in the app's client) before the plugin sees it, and the response
+  carries both `json` and `text` into the plugin VM's heap. Measured 2026-12-26 on a Claude Agent session: one page of
+  `PAGE` messages was 34 MB and the panel showed only *"The messages could not be read: GET
+  /api/session/…"*. So the newest page starts at `FIRST_PAGE`; the next page follows the last one's bytes
+  towards `PAGE_BYTES` and back down, with growth capped at double in one step; and a page the app refuses is
+  asked again with the limit `refusedLimit` reads from the refusal (or halves it when the wording carries no
+  number). A single message over the app's budget has no page small enough and stays the error. The header
+  walks pages the same way until it has `HEADER_PAGE` messages, so a refused page never hides a step behind
+  it.
 - The poll skips the read while `Session.messagesVersion` and `Session.version` are unchanged, but trusts
   that no longer than `TRUST_MS`. Whether a revert moves either one is not documented (`Session` has no revert field),
   so a revert can take that long to show; `Session.version` is in the test because it moves with any
