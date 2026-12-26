@@ -10,6 +10,8 @@
 	"devDependencies": {
 		"@babel/core": "^7.29.7",
 		"@babel/preset-typescript": "^7.29.7",
+		"@grpc/grpc-js": "^1.14.7",
+		"@grpc/proto-loader": "^0.8.1",
 		"@opencode/plugin": "^2.6.4",
 		"@types/node": "^26.6.5",
 		"babel-preset-solid": "^1.9.16",

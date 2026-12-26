@@ -1,0 +1,9 @@
+id = "simulator"
+name = "Simulator"
+version = "0.1.0"
+contract = "1.20"
+description = "The iOS Simulator in a side panel: use it yourself, and watch or stop the agent that is driving it"
+# server-write: the calls to the server half. embeds: the live screen, a page this machine serves to itself.
+capabilities = ["server-write", "embeds"]
+os = ["macos"]
+entry = "init.js"

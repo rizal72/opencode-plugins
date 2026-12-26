@@ -1,0 +1,33 @@
+{
+	"name": "oc-simulator",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "The iOS Simulator in a side pane, and the tools that let an agent drive it",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/rizal72/opencode-plugins.git"
+	},
+	"license": "MIT",
+	"files": [
+		"*.ts",
+		"README.md",
+		"gui",
+		"proto"
+	],
+	"keywords": [
+		"opencode",
+		"opencode-plugin",
+		"macos",
+		"ios-simulator"
+	],
+	"dependencies": {
+		"@grpc/grpc-js": "^1.14.7",
+		"@grpc/proto-loader": "^0.8.1"
+	},
+	"exports": {
+		".": "./index.ts",
+		"./rpc": "./rpc.ts",
+		"./gui-experimental": "./gui/plugin.toml"
+	}
+}
