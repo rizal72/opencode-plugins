@@ -37,7 +37,7 @@ let found: string | undefined
 export async function developerDir(): Promise<string> {
 	if (found) return found
 	const selected = await run("xcode-select", ["-p"]).then((text) => text.trim(), () => undefined)
-	const installed = readdirSync("/Applications")
+	const installed = (existsSync("/Applications") ? readdirSync("/Applications") : [])
 		.filter((name) => /^Xcode.*\.app$/.test(name))
 		.sort()
 		.map((name) => join("/Applications", name, "Contents/Developer"))
