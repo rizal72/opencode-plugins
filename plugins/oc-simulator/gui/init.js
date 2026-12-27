@@ -8,6 +8,7 @@ const POLL_MS = 2000;
 const OPEN_MS = 60000;
 const RPC_TIMEOUT_S = 30;
 const PANEL_WIDTH = 420;
+const DRIVER_HEIGHT = 32;
 const PAD = 8;
 
 module.exports = plugin.defineWindow((ctx) => {
@@ -116,7 +117,8 @@ module.exports = plugin.defineWindow((ctx) => {
 		try {
 			const { path, problem } = await call("screenshot");
 			if (!path) throw new Error(problem || "no picture");
-			Composer.InsertText(path);
+			// A message that begins with a slash opens the command menu.
+			Composer.InsertText(`Screenshot: ${path} `);
 		} catch (error) {
 			Toast.Show({ title: "Screenshot", description: message(error), variant: "error" });
 		}
@@ -151,7 +153,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	function driver() {
 		if (!state.agent && !state.stopped) return null;
 		const name = state.agent ? state.agent.charAt(0).toUpperCase() + state.agent.slice(1) : "";
-		return ui.row({ key: "driver", w: "full", px: PAD, py: 4, gap: 8, align: "center", justify: "between" }, [
+		return ui.row({ key: "driver", w: "full", h: DRIVER_HEIGHT, px: PAD, gap: 8, align: "center", justify: "between" }, [
 			ui.text(state.stopped ? "Agents are stopped" : name + " is using the simulator", { key: "who", size: 12, color: "text-muted" }),
 			state.stopped
 				? button("resume", "Let agents continue", act("agents", { stopped: false }))
@@ -181,7 +183,8 @@ module.exports = plugin.defineWindow((ctx) => {
 		const on = !!(device && device.booted && !state.booting);
 		return ui.col({ w: "full", h: "full" }, [
 			header(device),
-			driver(),
+			// Its place is kept while the screen is on: a row that comes and goes would move the screen under a click.
+			driver() || (on ? ui.box({ key: "driver", w: "full", h: DRIVER_HEIGHT }) : null),
 			problem ? ui.text(problem, { key: "failure", size: 12, color: "text-muted", px: PAD, py: 4 }) : null,
 			screen(device),
 			on
