@@ -38,6 +38,9 @@ module.exports = plugin.defineWindow((ctx) => {
 	const Server = ctx.GetService("Server");
 	const Servers = ctx.GetService("Servers");
 	const changed = ctx.CreateSignal();
+	// The host can keep a memoised drawing across a reload of the plugin, handlers included, and refuses the old
+	// ones: without this a new load that draws the same thing gets a dead button.
+	const born = Date.now();
 	// gui.tsx holds these two typed values in signals. Rune's field is a host-owned Editor: its text, selection
 	// and undo live in the host, but this page reads at setup, so unsaved typing is not carried across a reload.
 	const minutesEditor = ctx.CreateEditor("5");
@@ -226,7 +229,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		title: "Push notification",
 		entries: [{ id: "notify", title: "Push notification", description: "A notification on the phone when a turn ends" }],
 		render: (view) => {
-			const version = [changed.Version(), minutesEditor.Version(), topicEditor.Version()].join(":");
+			const version = [born, changed.Version(), minutesEditor.Version(), topicEditor.Version()].join(":");
 			return view.Memo("notify-page", version, () => {
 				const nodes = [];
 				if (!state) {

@@ -102,8 +102,9 @@ the intent for free the code is shorter.
 outside itself, but nothing stops the terminal half from reading into it, and the app compiles a `.ts` module on
 load. So the file both halves need sits in the folder, once: `gui/budget.ts` and
 `gui/peak.ts` in oc-budget. It may import a type from outside, which is erased, and never a value;
-`scripts/check-source.mjs` fails on one. A half still on an older contract keeps its copy, and changing one means
-changing the other: coffee's levels and their flags, notify's modes and topic rule (both in `rpc.ts`).
+`scripts/check-source.mjs` fails on one. Coffee's levels and flags and notify's modes and topic rule stay
+copied from their `rpc.ts` on purpose: a few lines that do not change, and sharing them would raise the oldest app
+those halves run on. Changing one copy means changing the other.
 
 **The other way is a server method that does the work.** oc-models-pro's sort and grouping are too large to
 keep twice, so its server half answers `arranged` with the list already drawn in order, and the Rune half
@@ -114,7 +115,7 @@ whenever the logic is more than a few constants.
 
 - **`view.Memo` keys its own root.** A button that is a popover's anchor must sit one level below the memo's
   root, in a wrapper row, or its key is replaced and the popover finds nowhere to open.
-- **A memo's version starts with a value made once per load** (`born`). An update or a save swaps the plugin under an
+- **A memo's version starts with a value made once per load** (`born`, `BOOT` in models-pro). An update or a save swaps the plugin under an
   open window, and signal counters start again from zero: a version equal to the old one can bring back the old
   drawing, whose handlers the app refuses because they belong to the plugin it replaced. The button is there and a
   click does nothing. Seen once on the budget, 2026-12-27, with the figure also stuck on an old value, which this
@@ -187,11 +188,9 @@ list first.
 | Workaround | Where | Goes when Rune has |
 |---|---|---|
 | Numbers and times in the interface language, not the system's | tps-meter | an API for the system locale: then both halves agree again |
-| Coffee's levels and flags, notify's modes and topic rule, each written twice | coffee, notify | **it has one**: a `.ts` inside `gui/`, since contract 1.22. A few lines each: only with another reason to release |
 | `Layout.ResizeSide` on every open | tps-meter | a panel `width` that takes |
 | Tooltip as plain `help` text | tps-meter | `help` with rich content, or a stable `ui.tooltip` |
 | Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |
 | Rune's favourites and recents read from a copy of its locked database | models-pro | a `Models` API for the picker's favourites and recents |
 | The composer's model polled every second | budget, models-pro | a signal for the composer's model |
-| Memos with no per-load value in their version | coffee, models-pro, notify | nothing to wait for: add `born` in their next release |
-| Reads armed as delays that re-arm themselves (`armTick`, `armPoll`) | coffee, models-pro | **it has one**: `setInterval`, in the types since OpenCode 2.6.0. Take it in their next release, never in one of its own: every update asks each user to approve the plugin again |
+| Reads armed as delays that re-arm themselves (`armTick`, `armPoll`) | models-pro | **it has one**: `setInterval`, in the types since OpenCode 2.6.0. Take it in its next release, never in one of its own: every update asks each user to approve the plugin again |

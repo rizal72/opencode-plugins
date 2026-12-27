@@ -9,17 +9,10 @@ store is no longer written.
 
 ## The four levels
 
-| level | caffeinate |
-|---|---|
-| `off` | nothing spawned |
-| `idle` | `-i` |
-| `display` | `-i -d` |
-| `system` | `-i -d -s -u` |
-
-Cumulative, and the assertion is held **while there is work**: opened by `session.step.started`, closed by
-the step that ends with anything but `tool-calls` — a step finishing in `tool-calls` means its tools run
-next, so the turn is not over. Nothing is timed, which is exactly what lets a command run for a minute
-without the cup dropping under it.
+Each level blocks more than the one before (the flags are in `rpc.ts`), and the assertion is held **while
+there is work**: opened by `session.step.started`, closed by the step that ends with anything but `tool-calls`
+— a step finishing in `tool-calls` means its tools run next, so the turn is not over. Nothing is timed, which
+is exactly what lets a command run for a minute without the cup dropping under it.
 
 A command that outlives its turn is **not on that stream at all**. Measured 2026-11-03: a background loop
 for 90 s emitted no `session.shell.*` event, and the cup went out within 2 s with the process still alive —
@@ -96,15 +89,9 @@ from it, and the child is reaped at start so a plugin that is gone cannot leave 
 
 ## The desktop half
 
-The Electron desktop half is history: its slot, the cup glyph and the header popover are recorded in
-`docs/archive/gui-plugins.md`. The desktop half that ships is the Psychoscript folder `plugins/oc-coffee/gui/`.
-
-## The Rune half
-
-`gui/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`; the
-server half serves it unchanged. The cup and the tick are the plugin's own `icons/*.svg`, so neither depends
-on the app's icon set. It keeps the poll, the last good reading, the closing of the panel when the reading
-goes, the error toast, and no tooltip on the cup while its panel is open.
+`plugins/oc-coffee/gui/`, under the rules of `docs/rune-plugins.md`, which also says why the levels and their flags
+are written there a second time. It asks the same server as the terminal, and a failed read keeps the last good one,
+because it says nothing about the level. The Electron half it replaced: `docs/archive/gui-plugins.md`.
 
 `plugin.toml` declares `os` as macOS, so the desktop app does not load this half on Windows or Linux; the
 server half already reports the platform as unsupported there.

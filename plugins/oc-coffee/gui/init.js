@@ -42,10 +42,13 @@ module.exports = plugin.defineWindow((ctx) => {
 	const Popover = ctx.GetService("Popover");
 	const Theme = ctx.GetService("Theme");
 	const changed = ctx.CreateSignal();
+	// The host can keep a memoised drawing across a reload of the plugin, handlers included, and refuses the old
+	// ones: without this a new load that draws the same thing gets a dead button.
+	const born = Date.now();
 
 	// { server, value }: the last good reading, and whose server it is.
 	let snapshot;
-	// The next tick, setInterval's rebuild.
+	// The poll's interval.
 	let timer;
 	// The server whose read is in flight: one guard per server, so a stale completion cannot clear the
 	// flag of the read that is actually current (gui.tsx's `reading`).
@@ -98,21 +101,9 @@ module.exports = plugin.defineWindow((ctx) => {
 			});
 	}
 
-	// setInterval's cadence: armed before the read starts, so a slow read never moves the next tick.
-	function armTick() {
-		if (timer) timer.cancel();
-		timer = task.delay(REFRESH_MS / 1000, () => {
-			// The handle that is running must not be cancelled by its own re-arm: that ends the callback,
-			// and the poll then dies after its first tick without an error.
-			timer = undefined;
-			armTick();
-			refresh();
-		});
-	}
-
 	// gui.tsx's createEffect on the routed session: one poller for the session on screen.
 	function restart() {
-		if (timer) timer.cancel();
+		clearInterval(timer);
 		timer = undefined;
 		const session = Sessions.Routed();
 		if (session == null) {
@@ -125,7 +116,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		// gui.tsx closed the panel when the figure under it went away, and another server has no reading.
 		if (readingFor(session) === undefined && Popover.IsOpen("coffee")) Popover.Close();
 		refresh();
-		armTick();
+		timer = setInterval(refresh, REFRESH_MS);
 	}
 
 	// gui.tsx's choose() plus pick(): the panel is dismissed first, then the write, whose answer is the
@@ -305,6 +296,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			const theme = Theme.Current();
 			// Everything the figure draws is in the version: the reading, the width, the panel, the theme.
 			const version = [
+				born,
 				changed.Version(),
 				compact,
 				open,
@@ -328,6 +320,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			if (!value) return undefined;
 			const theme = Theme.Current();
 			const version = [
+				born,
 				changed.Version(),
 				theme.id,
 				Theme.IsDark(),
@@ -342,7 +335,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	Sessions.RoutedChanged.Connect(() => restart());
 
 	ctx.Disposing.Connect(() => {
-		if (timer) timer.cancel();
+		clearInterval(timer);
 		timer = undefined;
 	});
 

@@ -199,26 +199,15 @@ and nowhere else — never in this repository, never in a log.
 - A video playing keeps `HIDIdleTime` at zero, so a session ending while you watch one stays silent.
 - Delivery to a closed app depends on ntfy.sh's APNs relay and on the app's *Instant notifications* setting.
 
-## The page, and what is still missing
+## The page
 
-The Electron settings page is history: see `docs/archive/gui-plugins.md`. The page that ships is the one
-described under *The Rune half* below. The `/push` command in the terminal, on the same `rpc`, is still
-missing; nothing in the server half changes when it arrives.
-
-## The Rune half
-
-`gui/` is this page rewritten for Rune under the rules of `docs/rune-plugins.md`. The server half is not
-ported: `get` and `set` are already registered there, and the notifications themselves already work in Rune.
-The whole addition is `gui/plugin.toml` and `gui/init.js`, one `AddSettingsPage` with the same id, title,
-icon, page entries, row order, labels, notes and validation messages as the Electron page
-(`docs/archive/gui-plugins.md`).
-
-**The contract is duplicated, and pinned by eye.** A Rune folder imports nothing outside itself, so `MODES`
-and `TOPIC` are written again in `init.js`. A change to either one means changing both halves.
+`gui/` is the settings page, under the rules of `docs/rune-plugins.md`, which also says why the modes and the topic
+rule are written there a second time. The Electron page it replaced: `docs/archive/gui-plugins.md`. The `/push`
+command in the terminal, on the same `rpc`, is still missing; nothing in the server half changes when it arrives.
 
 **The typed fields are the host's, not signals.** Rune's `ui.field` takes an `Editor` from
 `ctx.CreateEditor`; its text, selection, composition and undo live in the host, so the page does not keep a
-second copy. `Editor.Version()` goes in the memo's version, which is what shows the Save button as soon as a
+second copy. `Editor.Version()` goes in the memo's version too, which is what shows the Save button as soon as a
 field changes, and what clears it after a reply. In the Electron page the same two values were plain signals and
 the dirty test read those. The page itself reads at setup and after a write, so a hot reload shows the file's
 values again rather than carrying unsaved typing across.
