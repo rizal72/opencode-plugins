@@ -69,7 +69,7 @@ that did, and the notification's body ends with `config error`: a typo must not 
 ## Desktop
 
 The notifications come from the server half, which needs nothing new. `gui/` is only the settings page, with the same
-choices and the same saving rules. It installs in one step with the package: `opencode plugin add @rizal72/oc-notify`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+choices and the same saving rules. It installs in one step with the package: `opencode plugin add @rizal72/oc-notify`. It needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again
 after each update of the package.
 
 ## Update

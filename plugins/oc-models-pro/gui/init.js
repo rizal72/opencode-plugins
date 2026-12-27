@@ -15,35 +15,10 @@ const PANEL_WIDTH = 548;
 const WIDTH_TRIES = 15;
 const WIDTH_STEP_S = 0.1;
 // No signal says the composer's model changed, so it is looked at once a second (docs/rune-plugins.md).
-const POLL_S = 1;
+const POLL_MS = 1000;
 
-// --- rows.ts's orders, in its sequence. "recent" is a sort, not a column: no header owns it.
-const ORDER_KEYS = [
-	"effective",
-	"input",
-	"output",
-	"inputSum",
-	"context",
-	"int",
-	"speed",
-	"recent",
-	"provider",
-	"name",
-];
-const ORDER_LABEL = {
-	effective: "effective price",
-	input: "input price",
-	output: "output price",
-	inputSum: "input + output",
-	context: "context window",
-	int: "intelligence",
-	speed: "speed",
-	recent: "recently used",
-	provider: "provider",
-	name: "name",
-};
-// An order reading from the largest figure down.
-const ORDER_DESC = { context: true, int: true, speed: true };
+// "recent" is a sort, not a column: no header owns it.
+const { ORDER_KEYS, ORDER_LABEL, ORDER_DESC } = require("./orders.ts");
 // The orders a column owns: only those can have their direction flipped, because only a column gives the
 // reader a control to flip it.
 const COLUMNS = { name: true, input: true, output: true, context: true, int: true, speed: true };
@@ -582,33 +557,18 @@ module.exports = plugin.defineWindow((ctx) => {
 		run: () => toggle(),
 	});
 
-	// --- the two delays: the five-minute read and the one-second look at the composer's model.
-	let tick;
-	// No interval timer: the next tick is armed before the read starts, and the handle that is running is
-	// cleared first, or its own re-arm would cancel it (docs/rune-plugins.md, Traps).
-	function armTick() {
-		if (tick) tick.cancel();
-		tick = task.delay(REFRESH_MS / 1000, () => {
-			tick = undefined;
-			armTick();
-			// A snapshot costs the server work: only a panel somebody has open is kept current.
-			if (visible()) load(false);
-		});
-	}
-
-	let poll;
-	function armPoll() {
-		if (poll) poll.cancel();
-		poll = task.delay(POLL_S, () => {
-			poll = undefined;
-			armPoll();
-			if (!visible()) return;
-			const next = keyOf(Composer.Model());
-			if (next === inUse) return;
-			setInUse(next);
-			load(false);
-		});
-	}
+	// --- the two cadences: the five-minute read and the one-second look at the composer's model.
+	const tick = setInterval(() => {
+		// A snapshot costs the server work: only a panel somebody has open is kept current.
+		if (visible()) load(false);
+	}, REFRESH_MS);
+	const poll = setInterval(() => {
+		if (!visible()) return;
+		const next = keyOf(Composer.Model());
+		if (next === inUse) return;
+		setInUse(next);
+		load(false);
+	}, POLL_MS);
 
 	Sessions.RoutedChanged.Connect(() => {
 		setInUse(keyOf(Composer.Model()));
@@ -626,12 +586,9 @@ module.exports = plugin.defineWindow((ctx) => {
 		if (visible()) load(false);
 	});
 	ctx.Disposing.Connect(() => {
-		if (tick) tick.cancel();
-		if (poll) poll.cancel();
+		clearInterval(tick);
+		clearInterval(poll);
 		if (widthTimer) widthTimer.cancel();
-		tick = poll = widthTimer = undefined;
+		widthTimer = undefined;
 	});
-
-	armTick();
-	armPoll();
 });

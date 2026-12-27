@@ -202,7 +202,7 @@ and nowhere else — never in this repository, never in a log.
 ## The page
 
 `gui/` is the settings page, under the rules of `docs/rune-plugins.md`, which also says why the modes and the topic
-rule are written there a second time. The Electron page it replaced: `docs/archive/gui-plugins.md`. The `/push`
+rule live in it. The Electron page it replaced: `docs/archive/gui-plugins.md`. The `/push`
 command in the terminal, on the same `rpc`, is still missing; nothing in the server half changes when it arrives.
 
 **The typed fields are the host's, not signals.** Rune's `ui.field` takes an `Editor` from

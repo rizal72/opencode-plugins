@@ -9,7 +9,7 @@ store is no longer written.
 
 ## The four levels
 
-Each level blocks more than the one before (the flags are in `rpc.ts`), and the assertion is held **while
+Each level blocks more than the one before (the flags are in `gui/levels.ts`), and the assertion is held **while
 there is work**: opened by `session.step.started`, closed by the step that ends with anything but `tool-calls`
 — a step finishing in `tool-calls` means its tools run next, so the turn is not over. Nothing is timed, which
 is exactly what lets a command run for a minute without the cup dropping under it.
@@ -89,8 +89,7 @@ from it, and the child is reaped at start so a plugin that is gone cannot leave 
 
 ## The desktop half
 
-`plugins/oc-coffee/gui/`, under the rules of `docs/rune-plugins.md`, which also says why the levels and their flags
-are written there a second time. It asks the same server as the terminal, and a failed read keeps the last good one,
+`plugins/oc-coffee/gui/`, under the rules of `docs/rune-plugins.md`, which also says why the levels live in it. It asks the same server as the terminal, and a failed read keeps the last good one,
 because it says nothing about the level. The Electron half it replaced: `docs/archive/gui-plugins.md`.
 
 `plugin.toml` declares `os` as macOS, so the desktop app does not load this half on Windows or Linux; the

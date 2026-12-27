@@ -4,9 +4,8 @@
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
-// --- from rpc.ts. A Rune folder imports nothing outside itself, so the contract's two values live here too.
-const MODES = ["always", "away", "off"];
-const TOPIC = /^[-_A-Za-z0-9]{1,64}$/;
+const { MODES, TOPIC } = require("./settings.ts");
+
 const LABELS = {
 	always: "Every turn",
 	away: "Only when I am away",

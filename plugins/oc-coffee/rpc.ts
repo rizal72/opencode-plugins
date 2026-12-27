@@ -1,23 +1,12 @@
 // The contract both clients read: the server owns the level, neither client keeps a copy of its own.
 import { Rpc } from "@opencode/plugin/rpc"
+import { LEVELS, type Level as LevelName } from "./gui/levels.ts"
 
-export const LEVELS = ["off", "idle", "display", "system"] as const
+export { FLAGS, LEVELS, flagsText } from "./gui/levels.ts"
 
-export type Level = (typeof LEVELS)[number]
+export type Level = LevelName
 
 export const isLevel = (value: unknown): value is Level => LEVELS.includes(value as Level)
-
-/** The `caffeinate` flags each level means. One table: the server spawns from it, the clients print it. */
-export const FLAGS: Record<Level, readonly string[]> = {
-	off: [],
-	idle: ["-i"],
-	display: ["-i", "-d"],
-	system: ["-i", "-d", "-s", "-u"],
-}
-
-/** The row's `detail`, and the command's report: the flags as they are run, or none at all. */
-export const flagsText = (level: Level): string =>
-	FLAGS[level].length === 0 ? "no sleep prevention" : `caffeinate ${FLAGS[level].join(" ")}`
 
 export const Level = {
 	type: "string",

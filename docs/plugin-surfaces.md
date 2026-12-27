@@ -33,8 +33,9 @@ what it closed: the app through its bundle, a terminal in a new Ghostty window o
 
 **Editing a server half in the checkout needs no service restart.** Measured on `oc-budget` (a new field in the
 snapshot, a changed schema in `rpc.ts`): the running server answered with the new shape without being touched,
-so the file is reloaded on its own. The trap is narrower: a *new export* in a module the server already imported
-stays invisible until `opencode service restart` (`../OpenCode/AGENTS.md`, Gotchas). The desktop app's "reload
+so the file is reloaded on its own, and with it every local module the plugin imports, a new export included (read in
+the 2.6.7 source; on 2026-10-27 a new export still needed a restart). What survives a reload is what a plugin keeps on
+`globalThis`, such as coffee's machine (`docs/oc-coffee.md`). The desktop app's "reload
 the plugin" prompt is the `gui/` half only, whose folder hash changed.
 
 **Every plugin carries a switch for the states a real machine cannot produce** — a wallet nobody has

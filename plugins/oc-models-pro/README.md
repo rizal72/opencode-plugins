@@ -54,7 +54,7 @@ so the server half must be recent enough to answer it). And the favourites and t
 macOS, Windows (`%APPDATA%`) and Linux (`$XDG_DATA_HOME`, default `~/.local/share`) from the `rune-opencode`
 profile and its `.stable` variant, from a copy of its database and never written: the star is shown, not
 clicked, and a favourite is set with `⌘F` in Rune's own model picker. It installs in one step with the package:
-`opencode plugin add @rizal72/oc-models-pro`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+`opencode plugin add @rizal72/oc-models-pro`. It needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again
 after each update of the package.
 
 ## How it works

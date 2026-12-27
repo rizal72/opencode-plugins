@@ -1,6 +1,7 @@
 // oc-models-pro/rows.ts — the facts both surfaces read the same way.
 //
 // Runnable standalone for its self-check: node plugins/oc-models-pro/rows.ts --self-check
+import { ORDER_DESC, ORDER_KEYS, ORDER_LABEL, type SortKey } from "./gui/orders.ts"
 
 export interface Row {
 	name: string
@@ -47,17 +48,7 @@ export function speedOf(row: Row): number | undefined {
 	return row.measured ?? row.tps
 }
 
-export type SortKey =
-	| "effective"
-	| "input"
-	| "output"
-	| "inputSum"
-	| "context"
-	| "int"
-	| "speed"
-	| "recent"
-	| "provider"
-	| "name"
+export type { SortKey }
 
 export interface SortContext {
 	/** `providerID/modelID` → its place in the recent list; smaller is more recent. */
@@ -75,43 +66,32 @@ export interface Order {
 	value(row: Row, context: SortContext): number | undefined
 }
 
+/** The orders in the cycle the terminal walks with `ctrl+o`, in the same sequence. */
+export const ORDER: SortKey[] = [...ORDER_KEYS]
+
 /** Whatever an order cannot measure sorts last, never first, and in either direction. */
 
 export const ORDERS: Record<SortKey, Order> = {
-	effective: { label: "effective price", short: "effective↑", value: effective },
-	input: { label: "input price", short: "in↑", value: (row) => row.input },
-	output: { label: "output price", short: "out↑", value: (row) => row.output },
+	effective: { label: ORDER_LABEL.effective, short: "effective↑", value: effective },
+	input: { label: ORDER_LABEL.input, short: "in↑", value: (row) => row.input },
+	output: { label: ORDER_LABEL.output, short: "out↑", value: (row) => row.output },
 	inputSum: {
-		label: "input + output",
+		label: ORDER_LABEL.inputSum,
 		short: "in+out↑",
 		value: (row) =>
 			row.input === undefined || row.output === undefined ? undefined : (row.input + row.output) / (row.credit || 1),
 	},
-	context: { label: "context window", short: "ctx↓", desc: true, value: (row) => row.context },
-	int: { label: "intelligence", short: "int↓", desc: true, value: (row) => row.int },
-	speed: { label: "speed", short: "speed↓", desc: true, value: (row) => speedOf(row) },
+	context: { label: ORDER_LABEL.context, short: "ctx↓", desc: ORDER_DESC.context, value: (row) => row.context },
+	int: { label: ORDER_LABEL.int, short: "int↓", desc: ORDER_DESC.int, value: (row) => row.int },
+	speed: { label: ORDER_LABEL.speed, short: "speed↓", desc: ORDER_DESC.speed, value: (row) => speedOf(row) },
 	recent: {
-		label: "recently used",
+		label: ORDER_LABEL.recent,
 		short: "recent",
 		value: (row, context) => context.recent.get(row.providerID + "/" + row.modelID),
 	},
-	provider: { label: "provider", short: "provider", value: () => 0 },
-	name: { label: "name", short: "name", value: () => 0 },
+	provider: { label: ORDER_LABEL.provider, short: "provider", value: () => 0 },
+	name: { label: ORDER_LABEL.name, short: "name", value: () => 0 },
 }
-
-/** The orders in the cycle the terminal walks with `ctrl+o`, in the same sequence. */
-export const ORDER: SortKey[] = [
-	"effective",
-	"input",
-	"output",
-	"inputSum",
-	"context",
-	"int",
-	"speed",
-	"recent",
-	"provider",
-	"name",
-]
 
 /** The direction an order reads in when nothing else says otherwise. */
 export function direction(key: SortKey): 1 | -1 {

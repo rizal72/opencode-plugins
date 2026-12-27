@@ -4,19 +4,7 @@
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
-// --- from rpc.ts: the levels, their flags and the line a row prints. Repeated because a Rune folder
-// imports nothing outside itself, so changing one half means changing the other.
-const LEVELS = ["off", "idle", "display", "system"];
-const FLAGS = {
-	off: [],
-	idle: ["-i"],
-	display: ["-i", "-d"],
-	system: ["-i", "-d", "-s", "-u"],
-};
-function flagsText(level) {
-	const flags = FLAGS[level] || [];
-	return flags.length === 0 ? "no sleep prevention" : "caffeinate " + flags.join(" ");
-}
+const { LEVELS, flagsText } = require("./levels.ts");
 
 // --- from gui.tsx: the poll, short so the cup lights while the agent is still working.
 const REFRESH_MS = 2000;

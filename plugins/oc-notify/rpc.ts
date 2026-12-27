@@ -1,14 +1,12 @@
 // The contract both surfaces read: the server owns the configuration file, so no client keeps a copy.
 import { Rpc } from "@opencode/plugin/rpc"
+import { MODES, type Mode as ModeName } from "./gui/settings.ts"
 
-export const MODES = ["always", "away", "off"] as const
+export { MODES, TOPIC } from "./gui/settings.ts"
 
-export type Mode = (typeof MODES)[number]
+export type Mode = ModeName
 
 export const isMode = (value: unknown): value is Mode => MODES.includes(value as Mode)
-
-/** The only characters ntfy accepts in a topic. */
-export const TOPIC = /^[-_A-Za-z0-9]{1,64}$/
 
 export interface Snapshot {
 	mode: Mode

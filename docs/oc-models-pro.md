@@ -107,17 +107,12 @@ is announced.
 runtime and uses it when present. Nothing else to remove — the list never leaves the file in that case.
 Asked upstream as [anomalyco/opencode#57771](https://github.com/anomalyco/opencode/issues/57771).
 
-## Desktop half
-
-The Electron desktop half (`gui.tsx`: the column tracks, the scrollbar measurement, the resize edge and the
-field's clear button) is history: its record is `docs/archive/gui-plugins.md`. The desktop half that ships is
-the Psychoscript folder `plugins/oc-models-pro/gui/` described under *Rune half*.
-
 ## Rune half
 
 `plugins/oc-models-pro/gui/`: the same side panel for OpenCode (Rune), `⌘⇧L` and `/models-pro` (not `⌘⇧M`: Rune binds it to
 dictation). The rules for
-a Rune half, and how it is installed, are in `docs/rune-plugins.md`.
+a Rune half, and how it is installed, are in `docs/rune-plugins.md`; the Electron half it replaced, in
+`docs/archive/gui-plugins.md`.
 
 **Why a panel, not the native picker.** Rune lets a plugin annotate the model picker (`Models.SetBadges`: one
 short text per row) and nothing more: its order is fixed (favourites, recents, providers by popularity, newest
@@ -126,12 +121,12 @@ classic picker, unaligned and with gaps where a figure was missing, and not at a
 favourites picker, which draws no plugin badge. The labels were removed: the question this plugin answers is
 "which is the cheapest, which the smartest", and only a sortable table answers it.
 
-**The order is the server's.** A Rune folder may import nothing outside itself, so every other Rune half carries
-a copy of its logic. This one does not: the server half answers `models.arranged` with the rows already
+**The order is the server's.** The rules are one copy, and the server is where Rune's favourites and recents are
+read, so the window does not sort: the server half answers `models.arranged` with the rows already
 filtered, sorted and grouped by `arrangeFor` in `rows.ts`, the same `compare` and `arrange` the other surfaces
 use. The window sends the reader's settings (sort, direction, scope, groups, the model in use) and filters only
 the search, locally; `arrange` keeps the order inside each section, so a filter after it reads the same as a
-filter before it. One copy of the rules, and a new RPC method rather than a changed one, so the terminal half
+filter before it. The names of the orders and the way each reads are in `gui/orders.ts`, for every surface. One copy of the rules, and a new RPC method rather than a changed one, so the terminal half
 kept working on the old server code.
 
 **Favourites and recents are Rune's own, read-only.** Rune keeps them in its database
@@ -249,7 +244,7 @@ untouched by the rule.
 - **Peak is one fact per plugin, deliberately duplicated.** On `opencode-go` rows `peak*N` is the catalogue's own
   **declared** step, and only when it recurs by the hour: a factor with a **date** is a price change scheduled for that
   day, not a tariff. For providers whose *list* price doubles the catalogue has a single price, so `nativePeak()` holds
-  the ratio. `oc-budget/peak.ts` holds the hours: the packages are published apart and each has to work alone.
+  the ratio. `oc-budget/gui/peak.ts` holds the hours: the packages are published apart and each has to work alone.
   The catalogue carries DeepSeek's **off-peak** price (checked against its pricing page, 2026-10-28), so doubling it is
   right. Zen and OpenRouter set prices of their own and get no note.
 - **The Go plan** — `multipliers.ts`, from OpenCode's own Go catalogue. The credit is the model's monthly allowance

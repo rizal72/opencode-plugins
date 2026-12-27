@@ -34,7 +34,7 @@ notice.
 If Xcode, its iOS simulator or `idb_companion` is missing, nothing breaks: the plugin loads, and the panel and the
 tools say what to install.
 
-The panel needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again after each change to
+The panel needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again after each change to
 the panel. Comment the line out to turn off both the panel and the tools; the switch in the app's settings turns off
 the panel only.
 

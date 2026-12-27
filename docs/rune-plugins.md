@@ -23,15 +23,17 @@ at, which ships because `files` lists `gui`. No second repository and no second 
 
 ## Installing and publishing
 
-The desktop half needs OpenCode 2.6 or later, the first release that loads a `plugin.toml` export; the API
-version it targets is the `contract` key of its `gui/plugin.toml`. That key is a declaration, not a gate: an older
-app with the same major version still loads the half and logs one warning, and what breaks there is the call the
-app does not have. **A capability is a gate**: an app that does not know its name refuses the whole manifest, so
-the desktop half disappears. A half's README therefore names the oldest app that has every API it calls and knows
-every capability it declares. A plugin installs in one step,
+**We support the latest OpenCode, not the oldest that would do.** A newer API, a narrower capability or a shared file
+is taken as soon as the released app has it, and an older app is no reason to keep a copy or a workaround. The version
+a half targets is the `contract` key of its `gui/plugin.toml`, and its README names the app that needs. What happens
+to somebody who has not updated: `contract` is a declaration, so an older app with the same major version still loads
+the half and logs one warning, and breaks at the call it does not have; a capability is a gate, so an app that does
+not know its name refuses the whole manifest and the desktop half disappears.
+
+A plugin installs in one step,
 `opencode plugin add @rizal72/<name>`, the same on macOS, Windows and Linux. The desktop app then asks to
-enable the plugin, again after each update, listing where it comes from and the capabilities it requests: ours declare
-`server-rpc` or `server-write`, needed for `Server.RpcAsync`. No symlink and no profile folder are involved. The app loads GUI parts only from
+enable the plugin, again after each update, listing where it comes from and the capabilities it requests: the halves that
+call their own server half declare `server-rpc`, needed for `Server.RpcAsync`. No symlink and no profile folder are involved. The app loads GUI parts only from
 the plugins of the global config (`~/.config/opencode/opencode.json` or `.jsonc`) and only from its local
 server, not from a remote one.
 
@@ -60,8 +62,7 @@ directory can still be passed on the command line.
   directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
 - **An installed plugin gets only the capabilities it declares.** From contract 1.20 a third-party plugin is
   default-deny: `capabilities = [...]` in `plugin.toml` lists the privileged APIs it may call, and the trust
-  prompt shows them. `Server.RpcAsync` needs `server-rpc`, the narrow one, on a half that targets 1.22 or later, and
-  `server-write` on one that must also run on an older app; a half that only reads with GET
+  prompt shows them. `Server.RpcAsync` needs `server-rpc`, the narrow one, and never `server-write`; a half that only reads with GET
   (`Server.RequestAsync`, tps-meter) needs none.
 
 ## Developing: the one under work live, the others installed
@@ -100,16 +101,15 @@ the intent for free the code is shorter.
 
 **Shared logic lives inside `gui/`, and the other halves import it from there.** A Rune folder may import nothing
 outside itself, but nothing stops the terminal half from reading into it, and the app compiles a `.ts` module on
-load. So the file both halves need sits in the folder, once: `gui/budget.ts` and
-`gui/peak.ts` in oc-budget. It may import a type from outside, which is erased, and never a value;
-`scripts/check-source.mjs` fails on one. Coffee's levels and flags and notify's modes and topic rule stay
-copied from their `rpc.ts` on purpose: a few lines that do not change, and sharing them would raise the oldest app
-those halves run on. Changing one copy means changing the other.
+load. So what two halves need sits in the folder, once, and `rpc.ts` or the terminal half imports it from there:
+`budget.ts` and `peak.ts` in oc-budget, `levels.ts` in oc-coffee, `settings.ts` in oc-notify, `orders.ts` in
+oc-models-pro. Such a file may import a type from outside, which is erased, and never a value;
+`scripts/check-source.mjs` fails on one.
 
-**The other way is a server method that does the work.** oc-models-pro's sort and grouping are too large to
-keep twice, so its server half answers `arranged` with the list already drawn in order, and the Rune half
-only renders it (`docs/oc-models-pro.md`, *Rune half*). It costs a server release; it is the better shape
-whenever the logic is more than a few constants.
+**The other way is a server method that does the work.** oc-models-pro's sort and grouping are one copy of the
+rules, on the server because Rune's favourites and recents are read there: it answers `arranged` with the list already
+drawn in order, and the Rune half only renders it (`docs/oc-models-pro.md`, *Rune half*). It costs a server
+release; it is the better shape whenever the logic is more than a few constants.
 
 ## Traps, measured
 
@@ -193,4 +193,3 @@ list first.
 | Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |
 | Rune's favourites and recents read from a copy of its locked database | models-pro | a `Models` API for the picker's favourites and recents |
 | The composer's model polled every second | budget, models-pro | a signal for the composer's model |
-| Reads armed as delays that re-arm themselves (`armTick`, `armPoll`) | models-pro | **it has one**: `setInterval`, in the types since OpenCode 2.6.0. Take it in its next release, never in one of its own: every update asks each user to approve the plugin again |

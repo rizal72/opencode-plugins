@@ -38,7 +38,7 @@ the four levels with the one in force marked, and `/coffee display` sets one wit
 the level you pick is the level the terminal shows. macOS only, like the plugin: `plugin.toml` declares
 `os` as macOS, so the desktop app does not load this half on Windows or Linux, and the server half already
 reports the platform as unsupported there. It installs in one step with the package:
-`opencode plugin add @rizal72/oc-coffee`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+`opencode plugin add @rizal72/oc-coffee`. It needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again
 after each update of the package.
 
 ## How it works
