@@ -34,10 +34,12 @@ Or follow `@latest`, which OpenCode updates by itself.
 |---|---|
 | `↑` `↓` | move the selection |
 | `Enter` | switch to the model and close |
-| `ctrl+o` | sort: effective, in, out, in+out, ctx, int, speed, recent, name |
+| `ctrl+o` | sort: effective, in, out, in+out, ctx, int, speed, recent, provider, name |
 | `ctrl+s` | scope: all → favourites → paying |
 | `ctrl+g` | provider groups on/off |
 | `ctrl+f` | favourite on/off |
+| `ctrl+r` | order by recently used |
+| `ctrl+y` | full screen |
 | `ctrl+u` | clear the search |
 | `esc` | clear the search, else close |
 
@@ -60,19 +62,21 @@ after each update of the package.
 | column | source |
 |---|---|
 | price, ctx | the host's own catalogue |
-| int | catalog.stencil.so, cached 6 h |
-| tok/s | this machine's own sessions: last 7 days, or all history when that window is thin |
+| int | Artificial Analysis with a free key, else catalog.stencil.so |
+| tok/s | this machine's own sessions: the recent ones, or all of them when those are too few |
 | ~tok/s | Artificial Analysis, with a free key |
-| cred | the Go catalogue, cached 1 day, the desktop panel's refresh refetches, `opencode-go` only |
+| cred | the Go catalogue, `opencode-go` only; the desktop panel's refresh reads it again |
 
 Favourites and recents are the native picker's (`~/.local/state/opencode/model.json`), so both agree; the
-terminal's favourites path honours `XDG_STATE_HOME`. The switch is the app's own path, never a write to the
-session or that file.
+terminal's favourites path honours `XDG_STATE_HOME`. The switch is the app's own command. In the
+terminal that command picks the first favourite, so the panel puts the chosen model there for a moment and then restores
+your list.
 
-## Optional: tok/s for models you have not run
+## Optional: a free key for scores and speeds
 
 `tok/s` is measured from your own sessions, so a model you never used has no number. A free key from
-<https://artificialanalysis.ai/> (1,000 requests a day) fills those cells with a `~`:
+<https://artificialanalysis.ai/> fills those cells, marked with a `~`,
+and reads `int` from its source instead of a catalogue that copies it:
 
 ```sh
 # macOS and Linux, zsh or bash

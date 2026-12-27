@@ -15,6 +15,7 @@ shipped in the package. The Electron halves are retired (`docs/archive/gui-plugi
 | [`@rizal72/oc-models-pro`](plugins/oc-models-pro/README.md) | `/models-pro`: every model with its price, context, intelligence index, tok/s and the Go credit | ✓ | ✓ | ✓ |
 | [`@rizal72/oc-budget`](plugins/oc-budget/README.md) | the paying provider's budget: sidebar, footer, `/budget` | sidebar, footer, `/budget` | the Go or Claude percentage and its ring in the session header, with a popover | ✓ |
 | [`@rizal72/oc-tps-meter`](plugins/oc-tps-meter/README.md) | tokens per second, step by step: each step's speed, with the median, the peak and the wait for the first token | none | a gauge in the session header, and a side panel with a bar chart, one bar per step, scrolls sideways | ✓ |
+| [`oc-simulator`](plugins/oc-simulator/README.md) | the iOS Simulator beside the chat: you and the agent use one device, and you can stop it at any time (macOS only, no Android) | none | a side panel with the live device, and the `simulator` tools for the agent | not yet |
 | [`@rizal72/oc-git`](plugins/oc-git/README.md) | the repository: branch, the three counts, ahead/behind | sidebar, and the counts in the footer while dirty | a pill above the composer | ✓ |
 | [`@rizal72/oc-coffee`](plugins/oc-coffee/README.md) | keeps the Mac awake while the agent or a command is working (macOS only) | coffee cup badge in the footer, `/coffee` | a coffee cup in the session header, with the four levels | ✓ |
 | [`@rizal72/oc-notify`](plugins/oc-notify/README.md) | a notification on the phone when a turn ends | none | a settings page for the four choices | ✓ |
@@ -114,9 +115,10 @@ package updates to its own updater.
 
 The ones marked `none` in the npm column are here to be read: `oc-context` takes over a built-in and needs a
 line in `cli.json`, and `oc-donsetch` only updates a binary you install yourself, so neither is a package.
+`oc-simulator` is on trial: until it is published it runs from a clone, as its README explains.
 The rest install with `opencode plugin add`, and `oc-notify` asks for one thing more: the free ntfy app on
 the phone.
 
 Where these came from: [Why I left OpenCode for Pi, then came back for v2](https://www.reddit.com/r/opencodeCLI/comments/1xcgnpr/why_i_left_opencode_for_pi_then_came_back_for_v2/).
 
-Speed figures that `models-pro` shows with a `~` come from [Artificial Analysis](https://artificialanalysis.ai/), used under their free API terms.
+The intelligence scores in `models-pro`, and the speeds it shows with a `~`, come from [Artificial Analysis](https://artificialanalysis.ai/), used under their free API terms.

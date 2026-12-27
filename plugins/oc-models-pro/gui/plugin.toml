@@ -1,6 +1,6 @@
 id = "models-pro"
 name = "Models Pro"
-version = "0.6.0"
+version = "0.7.0"
 contract = "1.20"
 description = "A side panel that compares and sorts the model catalogue: prices, context, intelligence, speed and the Go credit"
 entry = "init.js"

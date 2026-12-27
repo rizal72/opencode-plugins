@@ -4,14 +4,15 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "so
 import { appendFileSync, readFileSync, watch, writeFileSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
-import { benchFor, benchIndex, benchKey, type Bench } from "./bench.ts"
-import { aaIndex } from "./aa.ts"
+import { benchIndex, type Catalog } from "./bench.ts"
+import { aaIndex, type Measured } from "./aa.ts"
 import { speedIndex } from "./tps.ts"
-import { credits, goPlan, nativePeak, type Credits } from "./multipliers.ts"
+import { credits, goPlan, type Credits } from "./multipliers.ts"
+import { rowOf } from "./offer.ts"
 import { LEGEND_MIN, fit, hintLines, rowWidth, type Fit } from "./fit.ts"
 import { tagsFor } from "./tags.ts"
 import { prefKey, readFavourites, readPrefs, toggleFavorite, writeFavourites, PREFS_FILE, type Prefs } from "./prefs.ts"
-import { ORDER, ORDERS, arrange, compare, isFree, type Row, type SortKey } from "./rows.ts"
+import { ORDER, ORDERS, arrange, compare, isFree, speedOf, type Row, type SortKey } from "./rows.ts"
 
 interface Item {
 	header?: string
@@ -58,10 +59,6 @@ function price(value: number | undefined, width: number): string {
 	if (value === undefined) return cell("", width)
 	const shown = value === 0 ? "free" : String(Math.round(value * 1000) / 1000)
 	return cell(shown, width)
-}
-
-function isGo(providerID: string): boolean {
-	return providerID === "opencode-go"
 }
 
 function headerRow(f: Fit): string {
@@ -182,11 +179,11 @@ export default Plugin.define({
 		prefs = readPrefs()
 
 		let creditIndex = new Map<string, Credits>()
-		let bench = new Map<string, Bench>()
-		/** Measured on this machine, keyed `providerID/modelID`. */
+		let bench: Catalog = { index: new Map(), latest: new Map() }
+		/** Measured on this machine, keyed `providerID/id`. */
 		let measured = new Map<string, number>()
 		/** From Artificial Analysis. */
-		let estimated = new Map<string, number>()
+		let estimated = new Map<string, Measured>()
 		/** False when the Go page could not be read and no cache was there. */
 		let creditsKnown = false
 		/** The day of the copy served because today's read failed; undefined when the figures are today's. */
@@ -233,41 +230,10 @@ export default Plugin.define({
 				listProviders().map((provider: any) => [provider.id, provider.name]),
 			)
 			const tags = tagsFor([...providers].map(([id, name]) => ({ id, name })))
-			const result: Row[] = []
-			for (const model of listModels()) {
-				const cost = (model.cost ?? []).find((entry: any) => !entry.tier) ?? model.cost?.[0]
-				const limit = model.limit ?? {}
-				const score = benchFor(bench, model.name, model.modelID)
-				const mine = measured.get(model.providerID + "/" + model.modelID)
-				const theirs =
-					mine === undefined
-						? (estimated.get(benchKey(model.name)) ??
-							estimated.get(benchKey(model.modelID)) ??
-							score?.tps)
-						: undefined
-				result.push({
-					name: model.name,
-					providerID: model.providerID,
-					modelID: model.modelID,
-					// The host names an account-bound provider `<account> / <Provider>`, which in a group
-					// header reads as if the account were the thing: provider first, account in brackets.
-					provider: (providers.get(model.providerID) ?? model.providerID).replace(/^(.+?) \/ (.+)$/, "$2 ($1)"),
-					tag: tags.get(model.providerID) ?? model.providerID.slice(0, 2).toUpperCase(),
-					input: typeof cost?.input === "number" ? cost.input : undefined,
-					output: typeof cost?.output === "number" ? cost.output : undefined,
-					context: typeof limit.context === "number" ? limit.context : undefined,
-					credit: isGo(model.providerID) ? (creditIndex.get(model.modelID)?.credit ?? 1) : 1,
-					peak:
-						(isGo(model.providerID) ? creditIndex.get(model.modelID)?.peak : undefined) ??
-						nativePeak(model.providerID),
-					int: score?.int,
-					tps: theirs,
-					measured: mine,
-					enabled: model.enabled !== false,
-				})
-			}
 			// Every provider keeps its row.
-			return result
+			return listModels().map((model) =>
+				rowOf(model, { bench, credits: creditIndex, estimated, measured, providers, tags }),
+			)
 		}
 
 		async function warm(): Promise<void> {
@@ -294,15 +260,9 @@ export default Plugin.define({
 			const [benchmarks, speeds, estimates] = await Promise.all([benchIndex(), speedIndex(), aaIndex()])
 			bench = benchmarks
 			measured = new Map([...speeds.speeds].map(([key, speed]) => [key, speed.tps]))
-			estimated = estimates
-			const offer = listModels()
-			const withSpeed = offer.filter((model: any) => {
-				if (measured.has(model.providerID + "/" + model.modelID)) return true
-				return (
-					estimated.get(benchKey(model.name)) !== undefined ||
-					estimated.get(benchKey(model.modelID)) !== undefined
-				)
-			}).length
+			estimated = estimates.index
+			const offer = rows()
+			const withSpeed = offer.filter((row) => speedOf(row) !== undefined).length
 			trace(
 				"open: tps=" +
 					speeds.turns +
@@ -310,7 +270,7 @@ export default Plugin.define({
 					measured.size +
 					" measured, " +
 					estimated.size +
-					" from AA, " +
+					" from AA" + (estimates.stale ? " (stale " + estimates.stale + ")" : "") + ", " +
 					withSpeed +
 					"/" +
 					offer.length +
@@ -323,7 +283,7 @@ export default Plugin.define({
 				"open: models=" +
 					listModels().length +
 					" bench=" +
-					bench.size +
+					bench.index.size +
 					" plan=" +
 					(snapshot ? "$" + snapshot.plan.price + " " + snapshot.plan.models.length + " models" : "none") +
 					" credits=" +

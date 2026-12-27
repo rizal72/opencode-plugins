@@ -173,7 +173,7 @@ list first.
 |---|---|---|
 | Numbers and times in the interface language, not the system's | tps-meter | an API for the system locale: then both halves agree again |
 | `metrics.js` and the other duplicated logic (budget thresholds, peak windows, coffee levels) | every Rune half | a way to import a file outside the plugin folder, or to load `.ts` |
-| The chart as pinned boxes with an image-less surface | tps-meter | a drawing node, or a scroll container the plugin can move and start at its end |
+| The chart as pinned boxes with an image-less surface | tps-meter | **it has one**: `ui.canvas`, since contract 1.22, not adopted yet. It would raise the half's `contract`, which is the oldest host it runs on |
 | `Layout.ResizeSide` on every open | tps-meter | a panel `width` that takes |
 | Tooltip as plain `help` text | tps-meter | `help` with rich content, or a stable `ui.tooltip` |
 | Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |

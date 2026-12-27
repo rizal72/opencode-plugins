@@ -5,7 +5,7 @@ agents look at the same device: the user can touch it, watch an agent use it, an
 
 **State: finished, local, on trial.** After a day of tuning on their own gestures, the user found the scrolling
 right. It is used for a while before deciding whether to publish it. Until then its source and its README
-are there for whoever finds them, but nothing announces it: not npm, not the root README's table.
+are on GitHub, and the root README lists it as not yet published.
 
 ## Goal and limits
 
@@ -177,7 +177,7 @@ would stay on unseen. Going back costs a boot.
 ## Before publishing
 
 1. The scoped name, and `private` removed: *Traps* says why both keep it unpublished today.
-2. Its row in the root README, and a decision on telling the author of the plugin compared above.
+2. The npm mark in its row of the root README, and a decision on telling the author of the plugin compared above.
 
 ## Left out
 

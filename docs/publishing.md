@@ -140,6 +140,9 @@ That makes the two copies deliberately different, for **every** TUI plugin, now 
   "@opentui/solid"`) and rewrites that one `package.json` for every `@rizal72/*` package with a `tui.tsx`,
   then publishes. **Never into the repository**: a `tui.js` beside a `tui.tsx` shadows the source, because
   the loader resolves a directory by file name, and `npm run check` fails on one.
+- **Babel and Solid stay a major behind on purpose.** `babel-preset-solid` accepts only Babel 7, and the host's
+  `@opentui/solid` only Solid 1, so `npm outdated` keeps listing both: they move when those peers do
+  (`npm view babel-preset-solid peerDependencies`, `npm view @opentui/solid peerDependencies`).
 - **The compiled file imports only what the host provides** — `@opentui/solid`, `solid-js`,
   `@opencode/plugin/tui` — because anything else from `node_modules` is refused with *"is not provided by
   OpenCode"*.

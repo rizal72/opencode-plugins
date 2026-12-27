@@ -5,6 +5,7 @@
 export interface Row {
 	name: string
 	providerID: string
+	/** The offer's own id, what the host selects by: not the upstream id, which two accounts can share. */
 	modelID: string
 	provider: string
 	/** Two letters from `tags.ts`. */
