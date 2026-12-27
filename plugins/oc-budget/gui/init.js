@@ -1,101 +1,26 @@
 // oc-budget Rune half: a port of gui.tsx (Solid + CSS) to Rune's CommonJS and ui.*.
-// Each block names the file it came from; functions, thresholds and strings are kept as they are there.
+// Each block names the file it came from; functions and strings are kept as they are there.
 // The only rewording is the drawing: Rune has no CSS, so sizes, gaps and colours become ui.* props.
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
 
-// --- from budget.ts: the two facts both halves must agree on ---
-const GO_WARN_PERCENT = 90;
-const DS_WARN_USD = 2;
-const OR_WARN_USD = 5;
-const ZEN_WARN_USD = 5;
-
-const WALLET_NAME = {
-	ds: { short: "DS", long: "DeepSeek" },
-	or: { short: "OR", long: "OpenRouter" },
-	zen: { short: "OC", long: "OpenCode" },
-};
-
-function payingWallet(model) {
-	const provider = model?.providerID ?? "";
-	if (provider === "deepseek") return "ds";
-	if (provider === "openrouter") return "or";
-	if (provider === "opencode" || provider === "opencode-zen") return "zen";
-	if (provider === "opencode-go") return "go";
-	if (provider === "claude-agent") return "cl";
-	return "none";
-}
-
-function claudeFor(snapshot, model) {
-	const own = model?.providerID === "claude-agent" && model.modelID ? snapshot?.cx?.[model.modelID] : undefined;
-	return own ?? snapshot?.cl;
-}
-
-function connected(snapshot) {
-	return !!(snapshot?.go || snapshot?.zen || snapshot?.ds || snapshot?.or || snapshot?.cl || snapshot?.cx);
-}
-
-function ageText(ms) {
-	const minutes = Math.floor(ms / 60_000);
-	if (minutes < 60) return minutes + "m";
-	return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
-}
-
-function windowPercent(window) {
-	if (typeof window?.percent !== "number") return null;
-	return window.status === "rate-limited" ? 100 : window.percent;
-}
-
-const WINDOW_ORDER = ["rolling", "weekly", "monthly"];
-
-const WINDOW_LABEL = { rolling: "5h", weekly: "wk", monthly: "mo" };
-
-function bindingWindow(go) {
-	let best = null;
-	for (const key of WINDOW_ORDER) {
-		const percent = windowPercent(go?.[key]);
-		if (percent === null) continue;
-		if (!best || percent >= best.percent) best = { key, percent };
-	}
-	return best;
-}
-
-function countdown(iso) {
-	if (!iso) return "";
-	const target = Date.parse(iso);
-	if (!Number.isFinite(target)) return "";
-	const ms = target - Date.now();
-	if (ms <= 0) return "now";
-	const minutes = Math.floor(ms / 60_000);
-	if (minutes < 60) return minutes + "m";
-	const hours = Math.floor(minutes / 60);
-	if (hours < 48) return hours + "h " + (minutes % 60) + "m";
-	return Math.floor(hours / 24) + "d " + (hours % 24) + "h";
-}
-
-// --- from peak.ts: DeepSeek's two tariffs ---
-const SIMULATE = undefined;
-const WINDOWS = [
-	[1, 4],
-	[6, 10],
-];
-const clock = () => SIMULATE ?? Date.now();
-
-function isPeak(now = Date.now()) {
-	const date = new Date(now);
-	const day = date.getUTCDay();
-	if (day === 0 || day === 6) return false;
-	const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
-	return WINDOWS.some(([from, to]) => hour >= from && hour < to);
-}
-
-function doubles(model, wallet, now = Date.now()) {
-	if (!isPeak(now)) return false;
-	const provider = model?.providerID ?? "";
-	if (provider === "deepseek") return true;
-	if (provider === "opencode-go" && wallet === "go") return /^deepseek/.test(model?.modelID ?? "");
-	return false;
-}
+// What both halves must agree on. The app loads these `.ts` modules as they are, and only from inside gui/.
+const {
+	GO_WARN_PERCENT,
+	DS_WARN_USD,
+	OR_WARN_USD,
+	ZEN_WARN_USD,
+	WALLET_NAME,
+	WINDOW_LABEL,
+	payingWallet,
+	claudeFor,
+	connected,
+	ageText,
+	windowPercent,
+	bindingWindow,
+	countdown,
+} = require("./budget.ts");
+const { clock, isPeak, doubles } = require("./peak.ts");
 
 // --- from gui.tsx: the figure in the session header, beside the app's own context ring and cost ---
 const PEAK_MARK = "\u2197";
@@ -143,6 +68,9 @@ module.exports = plugin.defineWindow((ctx) => {
 	const Console = ctx.GetService("Console");
 	const Popover = ctx.GetService("Popover");
 	const changed = ctx.CreateSignal();
+	// The host can keep a memoised drawing across a reload of the plugin, handlers included, and refuses the old
+	// ones: without this a new load that draws the same thing gets a dead button.
+	const born = Date.now();
 
 	let snapshot;
 	let failure;
@@ -150,7 +78,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	let reading;
 	// When that read began: a read that never settles must not hold the guard for good.
 	let readingSince = 0;
-	// The tick (setInterval's cadence) and the retry (setTimeout's), one live delay each.
+	// The tick's interval and the retry's one-shot delay, one live each.
 	let nextRead;
 	let retryRead;
 	let watcher;
@@ -185,15 +113,10 @@ module.exports = plugin.defineWindow((ctx) => {
 		return output;
 	}
 
-	// setInterval's cadence: armed before the read starts, so a slow or forced read never moves the next tick.
+	// An interval, so a slow or forced read never moves the next tick; re-arming starts the cadence from zero.
 	function armTick() {
-		if (nextRead) nextRead.cancel();
-		nextRead = task.delay(REFRESH_MS / 1000, () => {
-			// The handle that is running must not be cancelled by its own re-arm: that ends the callback.
-			nextRead = undefined;
-			armTick();
-			refresh(false);
-		});
+		clearInterval(nextRead);
+		nextRead = setInterval(() => refresh(false), REFRESH_MS);
 	}
 
 	// gui.tsx's retry: a failed read asks again in half a minute, before the tick.
@@ -249,7 +172,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	}
 
 	function restart() {
-		if (nextRead) nextRead.cancel();
+		clearInterval(nextRead);
 		if (retryRead) retryRead.cancel();
 		nextRead = undefined;
 		retryRead = undefined;
@@ -735,6 +658,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			const open = Popover.IsOpen("budget");
 			const theme = Theme.Current();
 			const version = [
+				born,
 				changed.Version(),
 				compact,
 				open,
@@ -760,7 +684,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			if (session == null) return undefined;
 			const f = figuresFor(session);
 			const theme = Theme.Current();
-			const version = [changed.Version(), theme.id, Theme.IsDark(), f.ready, f.stale, f.stale ? ageText(f.age) : "", f.atPeak, f.error].join(
+			const version = [born, changed.Version(), theme.id, Theme.IsDark(), f.ready, f.stale, f.stale ? ageText(f.age) : "", f.atPeak, f.error].join(
 				":"
 			);
 			// .ocb-pop: the box is ours, the host only places it. 18em to 22em at 13px, 8px 10px padding, radius 8.
@@ -795,21 +719,14 @@ module.exports = plugin.defineWindow((ctx) => {
 
 	// Rune has no signal for the composer's model, so the provider is looked at once a second: cheap, and the
 	// switch is felt at once instead of at the next session or catalog event.
-	function watchProvider() {
-		watcher = task.delay(1, () => {
-			providerMoved();
-			watchProvider();
-		});
-	}
-
 	ctx.Disposing.Connect(() => {
-		if (nextRead) nextRead.cancel();
+		clearInterval(nextRead);
+		clearInterval(watcher);
 		if (retryRead) retryRead.cancel();
-		if (watcher) watcher.cancel();
 		nextRead = retryRead = watcher = undefined;
 	});
 
 	lastProvider = providerKey();
 	restart();
-	watchProvider();
+	watcher = setInterval(providerMoved, 1000);
 });

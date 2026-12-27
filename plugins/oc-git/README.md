@@ -39,7 +39,7 @@ where a narrow window has no sidebar left.
 ## Desktop
 
 `gui/` draws the same pill above the composer: the label, the rows and the counts, polled from the server. It
-installs in one step with the package: `opencode plugin add @rizal72/oc-git`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+installs in one step with the package: `opencode plugin add @rizal72/oc-git`. It needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again
 after each update of the package.
 
 ## How it works

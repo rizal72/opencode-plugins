@@ -8,9 +8,9 @@
 // halves, one contract.
 import { Plugin } from "@opencode/plugin/tui"
 import { createEffect, createMemo, createRoot, createSignal, Show } from "solid-js"
-// The tariff is the same fact on both surfaces: `peak.ts` holds it, and these names are the ones the
+// The tariff is the same fact on both surfaces: `gui/peak.ts` holds it, and these names are the ones the
 // widget was written with.
-import { clock, doubles as peakDoubles, isPeak as isDeepseekPeak, nextChange as nextRegimeChange } from "./peak.ts"
+import { clock, doubles as peakDoubles, isPeak as isDeepseekPeak, nextChange as nextRegimeChange } from "./gui/peak.ts"
 import { Budget } from "./rpc.ts"
 import type { BudgetSnapshot, UsageWindow } from "./rpc.ts"
 import {
@@ -30,7 +30,7 @@ import {
 	type GoWindowKey,
 	type ModelRef,
 	type Wallet,
-} from "./budget.ts"
+} from "./gui/budget.ts"
 
 const REFRESH_MS = 5 * 60 * 1000
 

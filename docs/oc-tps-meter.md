@@ -14,7 +14,7 @@ everything — `message.list` returns each message with `time.created`, `time.fi
 the same figure, and the class of failures that comes with it (an `undefined` in an rpc answer, a poll that
 blanks the panel on a bad night).
 
-`metrics.ts` is pure and importless, so `node --test` tests exactly what the panel runs.
+`gui/metrics.js` is pure and importless, so `node --test` tests exactly what the panel runs.
 
 ## The metric
 
@@ -75,8 +75,8 @@ to flatter providers, and no two harnesses agree on the method. The wait before 
 
 ## Reading the session
 
-Every two seconds while the tab is open, and nothing while it is closed: the app pushes no change event for
-message data, so the panel asks on a clock. A step enters the panel only once its stream is closed, which is
+The panel asks on a clock while its tab is open, and nothing while it is closed; the header has a slower clock of
+its own. A step enters the panel only once its stream is closed, which is
 why nothing moves while a reply is arriving.
 
 Two states are drawn instead of hidden:
@@ -99,8 +99,8 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 | no quota, no usage | that is [`oc-budget`](oc-budget.md)'s, and it is the only part that needs a credential and the network | zero network calls |
 | bars, not a line | a histogram reads a distribution at a glance; the line exists in the reference plugin only for the live 60 s | none |
 | one block, not two | the rollover used to write a second block under the chart, so the same step was described in two places and the eye had to travel down and back; the block above now serves both roles, and at rest it keeps the headline | the described step's time moved into the label, and panning back no longer says which bar is last in the window |
-| a figure is white | the median, the peak and the time to first token are what the panel is opened for, so each is drawn in `--v2-text-text-base` bold while the words around it keep the faint — one `.tpsm-num` wherever they appear, in the counts line, the per-model rows and the header's tooltip | three numbers shout at once in a session with several models; the labels are what orders them |
-| a red bar is a wait | the time to first token, not the speed, is what says the request is queued behind others, and a red bar is read from across the panel without pointing: ten seconds, `SLOW_TTFT_MS`, sits above the p95 measured above | colour is the third thing one bar says, after its height and its cap, and the two can contradict: a fast step after a long queue is the tallest and the reddest at once, so only the figure separates them. The tone is the danger mixed with the surface — what the bar had at 45% alpha — so at rest a slow bar is dimmer than an ordinary one, and it shows the pointer by brightening its fill instead of its opacity, because its opacity is already 1. The figure above carries the danger unmixed, since the muted tone would not be readable at eleven pixels — and the header's tooltip reads the same wait with the same unmixed figure, so the two surfaces never tell it two ways |
+| a figure is white | the median, the peak and the time to first token are what the panel is opened for, so each is drawn bright and bold while the words around it stay faint, in the counts line and the per-model rows | three numbers shout at once in a session with several models; the labels are what orders them |
+| a red bar is a wait | the time to first token, not the speed, is what says the request is queued behind others, and a red bar is read from across the panel without pointing: ten seconds, `SLOW_TTFT_MS`, sits above the p95 measured above | colour is the third thing one bar says, after its height and its cap, and the two can contradict: a fast step after a long queue is the tallest and the reddest at once, so only the figure separates them. The bar is dimmed at rest and full under the pointer; the figure above carries the danger at full strength, since a muted tone would not be readable at that size |
 | the wait is always drawn | a TTFT the step cannot measure is a dash, never a line that disappears, in the panel's sub-line and in the header's tooltip alike — the same rule the speed's dash already follows | one line that is sometimes only a dash |
 
 ## Traps found while building it
@@ -108,21 +108,12 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 - **A cursor cannot travel beside `order`.** `message.list` rejects the pair — in the app the panel showed
   *"Cursor cannot be combined with order"* — because the cursor carries the direction it was cut in. `order`
   belongs to the first request only; the pages after it pass the cursor alone. Measured 2026-11-13.
-- **A dragged panel width is not written to the store here.** `Panel.width` is supposed to put the panel on
-  the app's `panelWidths` map, app-wide, and the docs say a drag replaces it. After a manual resize the store
-  still held the declared value (`{"oc-tps-meter:tps": 340}`, read in
-  `~/Library/Application Support/ai.opencode.desktop/drafts.sqlite`, `state`/`layout`, 2026-11-13), so the
-  drag lived only in that view. The half therefore re-applies its width at mount with
-  `layout.side.resize("tps", …)` — the per-panel call, which does write — and the width is the same at every
-  open. That is the behaviour the owner asked for, reached from the other side: the width is a constant, the
-  drag is a temporary wish.
 - **A bar never mixes two models.** One bar is one step, and a step has one model, so the question cannot
   arise: an earlier version grouped steps into columns and one column could straddle a model switch, which read
   as `2 models` over a wrapped list of names at 360 px.
 - **One bar per step, and the chart scrolls.** Grouping was the earlier answer to a long session — the axis
-  then was exact at its two ends and approximate in between — and panning replaced it: a step is a fixed 4 px
-  (3 px bar, 1 px gap), the drawing is as wide as the session, and a wrapper scrolls sideways only. Vertical
-  gestures stay with the panel. The hint between the two times says which way there is more, and says nothing
+  then was exact at its two ends and approximate in between — and panning replaced it: a step has a fixed width and
+  the drawing is as wide as the session. The hint between the two times says which way there is more, and says nothing
   when the whole session fits. An end that is not today's carries its date (`13/11, 23:38`), and a window
   crossing midnight dates both ends: an hour alone reads as this morning.
 - **The scale is the peak, with one fence.** Scaling to the peak alone is what every bar wants — 460 next to 250
@@ -138,15 +129,9 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 - **The revert cut needs every message type.** `session.revert.messageID` points at a message that may be a
   user one, so reading `type: "assistant"` only would never find the boundary. Reading every type costs steps
   per page, since the cap is on messages: 2,000 of them, newest first, `truncated` when it stops there.
-- **An unmeasured step still owns its 4 px, and wears a 2 px mark at the baseline** — the same mark a cut bar wears
+- **An unmeasured step still owns its slot, and wears a 2 px mark at the baseline** — the same mark a cut bar wears
   at the top — so the slot says a step happened without a speed worth drawing, instead of reading like a session
   that did nothing for a while. Pointing at it turns the block above into a dash.
-
-## The header figure
-
-The Electron header figure and panel (the `session.header` slot, the tooltip, the declared panel width) are
-history: see `docs/archive/gui-plugins.md`. The header figure and panel that ship are drawn by the Psychoscript
-folder `plugins/oc-tps-meter/gui/`, described below.
 
 ## Reading the figures
 
@@ -158,13 +143,11 @@ which is the same reason `oc-models-pro` measures its own `tok/s` instead of bor
 ## The Rune half
 
 `gui/` is the desktop half rewritten for the Rune client, under the rules of `docs/rune-plugins.md`. The plugin
-has no server half, so Rune loads this folder alone: `init.js` (header figure, panel, command, menu item),
-`data.js` (the reads), `metrics.js`, and the plugin's own `icons/speed-test.svg`.
+has no server half, so Rune loads this folder alone. The Electron half it replaced: `docs/archive/gui-plugins.md`.
 
-**The metric is duplicated, and pinned.** A Rune folder imports nothing outside itself, and it does not load a
-`.ts` file or a symlink to one (measured: "module not found"). `gui/metrics.js` is a plain CommonJS port of
-`metrics.ts`; `metrics.rune.test.ts` runs both over the same fixtures and fails on any difference. A change to
-a threshold or a formula is made in both files.
+**The metric lives in `gui/metrics.js`, and only there.** A Rune folder imports nothing outside itself, and no
+other half reads the metric, so one plain CommonJS file is enough. The package is `type: module`, which makes
+Node read that file as ESM, so the tests compile it the way Rune's loader does.
 
 **There is no client-side message API**, so `data.js` reads the server over HTTP through
 `Server.RequestAsync`. The engine caps a script's time per entry and its heap, and messages are large JSON,
@@ -193,11 +176,12 @@ which shapes everything here:
 - The header reads only the newest messages (`HEADER_PAGE`), on its own cadence (`HEADER_REFRESH_MS`), as
   before, and prefers the panel's figure while the panel is open.
 
-**The chart is boxes, not an image.** Every bar is a `ui.box` pinned in a clipped box, the two dashed lines
-are rows of small boxes, and an image-less `ui.surface` on top carries the pointer and the wheel (`x`, `dx`;
-the pointer leaving is the box's `onHover` with `entered: false`). Scroll is the plugin's own offset, with the
+**The chart is one `ui.canvas`, not an image.** The canvas's own traps, opacity and line caps, are in
+`docs/rune-plugins.md`, *Traps, measured*. Scroll is the plugin's own offset, with the
 same latch as the Electron half: following the newest step until the user scrolls back, and only a scroll the user made
-moves the latch. Only the bars in the window are built. Two other ways were tried and dropped: an SVG per frame
+moves the latch. Only the bars in the window are built. It replaced one
+positioned box per bar and per dash, with an image-less surface on top for the pointer: the same picture, now a
+single element that also takes the pointer. Two other ways were tried and dropped: an SVG per frame
 through `Images.FromSvg` flickers, because every new image decodes off the UI thread and draws nothing for a
 frame (hovering made it blink, scrolling blanked the bars); and a scrolling container has no way to start at
 its right edge or to be moved by the plugin.
@@ -215,7 +199,7 @@ its right edge or to be moved by the plugin.
 - A server that is not live asks nothing and shows nothing new: the header keeps its last figure, and a panel
   with no reading yet keeps saying it is reading, where the Electron half would report the failed request.
 - The panel is set to `PANEL_WIDTH` every time its tab is shown (`onFocus`) and at every open, through `Layout.ResizeSide`,
-  since declaring a width did not take. The width belongs to the side region, so the other tabs see it too.
+  since declaring a width did not take. The owner asked for it: the width is a constant, a drag is temporary. The width belongs to the side region, so the other tabs see it too.
   The first showing after a launch can land before the region takes a width and Rune signals nothing when it
   does, so after applying it the plugin reads `Layout.SideWidth()` back on a short step (`WIDTH_STEP_S`) and repeats the call
   until the width holds, giving up after `WIDTH_TRIES`. A drag made after that is not fought. A brief jump from

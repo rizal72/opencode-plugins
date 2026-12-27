@@ -1,7 +1,7 @@
 id = "tps"
 name = "TPS Meter"
-version = "0.5.1"
-# 1.20: capabilities are declared from this contract on; this half only reads with GET and needs none.
-contract = "1.20"
+version = "0.6.0"
+# 1.22: the chart is a ui.canvas. Capabilities are declared from 1.20 on; this half only reads with GET and needs none.
+contract = "1.22"
 description = "Decode speed of every closed step in the session: a header figure and a side panel with a histogram"
 entry = "init.js"

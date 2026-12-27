@@ -7,14 +7,11 @@ import { createRequire } from "node:module"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 
-import { revertCut, stepOf, summarise } from "./metrics.ts"
-
 const require = createRequire(import.meta.url)
 
 // The package is `"type": "module"`, so Node reads a `.js` under `gui/` as ESM and a plain require fails with
 // "require is not defined in ES module scope". Rune's loader takes CommonJS, so the layer is compiled here the
-// way that loader runs it: a `module`/`exports` pair and a `require` bound to the file's own directory, as
-// `metrics.rune.test.ts` does for the port it reads.
+// way that loader runs it: a `module`/`exports` pair and a `require` bound to the file's own directory.
 const cache = new Map<string, any>()
 
 const load = (file: string): any => {
@@ -28,6 +25,7 @@ const load = (file: string): any => {
 }
 
 const { slim, createStore } = load(fileURLToPath(new URL("./gui/data.js", import.meta.url)))
+const { revertCut, stepOf, summarise } = load(fileURLToPath(new URL("./gui/metrics.js", import.meta.url)))
 
 const BASE = 1_700_000_000_000
 
@@ -64,7 +62,7 @@ const open = (all: any[]): any[] => {
 /** The summary the panel expects, computed the long way over the raw history. */
 const expected = (messages: any[], revert?: string) => {
 	const cut = revertCut(messages, revert)
-	return summarise(cut.messages.filter((m) => m.type === "assistant"))
+	return summarise(cut.messages.filter((m: any) => m.type === "assistant"))
 }
 
 const shape = (summary: any) => ({

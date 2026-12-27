@@ -43,16 +43,16 @@ with it:
 
 - **The terminal is unchanged.** Each package still ships its server half and its TUI half, and they load as
   before.
-- **The desktop half needs OpenCode 2.6 or later.** It is a `gui/` folder inside the package, which the Electron
-  app of 2.5 and earlier does not load. On 2.5, pin the version you have (`npm view @rizal72/<name> versions`
+- **The desktop half needs OpenCode 2.6 or later**, and some plugins 2.6.4: each README says which. It is a `gui/`
+  folder inside the package, which the Electron app of 2.5 and earlier does not load. On 2.5, pin the version you have (`npm view @rizal72/<name> versions`
   lists them), or the desktop half disappears with the update.
 - **One command installs all of it.** `opencode plugin add` brings the server, the TUI and the desktop half
   together, and a line in the global config's `plugins` does the same. The desktop app loads the desktop half
   only from the global config (`~/.config/opencode/opencode.json` or `.jsonc`), never from a project's, and
   only from its own local server.
 - **The app asks before it runs a plugin.** It lists where the plugin comes from and the capabilities it
-  requests (ours declare `server-write`, needed to call their own server half), once per install and again
-  after each update: every release changes the desktop folder, if only its manifest's version, and that is what
+  requests (ours declare `server-rpc` or `server-write`, needed to call their own server half), once per install
+  and again after each update: every release changes the desktop folder, if only its manifest's version, and that is what
   the app checks. The prompt appears in the open window as the update lands, with no restart.
 - **Remove the old symlinks.** The manual install that came before put a folder per plugin in the app profile's
   `plugins/` folder: `rune-opencode/plugins/` (OpenCode Dev) or `rune-opencode.stable/plugins/` (OpenCode),

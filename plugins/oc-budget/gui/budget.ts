@@ -1,5 +1,5 @@
 // The two facts both halves must agree on: which wallet pays, and where a figure stops being comfortable.
-import type { BudgetSnapshot, UsageWindow } from "./rpc.ts"
+import type { BudgetSnapshot, UsageWindow } from "../rpc.ts"
 
 export type Wallet = "go" | "zen" | "ds" | "or" | "cl" | "none"
 

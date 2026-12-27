@@ -109,8 +109,8 @@ gone, but those two cannot be. The desktop has no collapse; its popover opens an
 `gui/` draws the same figure in the session header, with the same thresholds and colours, and the popover with the bars
 of each window. The server half and its figures are the same as everywhere. Two small differences: the popover does not
 close itself when the figure disappears under it, and the bar's track is the app's own surface tone. It installs in
-one step with the package: `opencode plugin add @rizal72/oc-budget`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
-after each update of the package.
+one step with the package: `opencode plugin add @rizal72/oc-budget`. It needs the desktop app of OpenCode 2.6.4 or
+later, which asks once to enable it, and again after each update of the package.
 
 ## When something is missing, or wrong
 
@@ -133,7 +133,7 @@ direction.
 
 The snapshot is a list of wallets, and both surfaces draw whatever it carries. A new wallet is one
 resolver in the server half (`index.ts`: where to read it, which integration holds the key), one entry in the
-threshold table and one name in the paying-wallet rule (`budget.ts`). Fork the repository and add those three; a wallet with a layout of its own, as Go and Claude have, also
+threshold table and one name in the paying-wallet rule (`gui/budget.ts`). Fork the repository and add those three; a wallet with a layout of its own, as Go and Claude have, also
 needs a branch in each surface.
 
 ## Limits

@@ -1,8 +1,8 @@
 id = "git"
 name = "Git"
-version = "0.3.0"
-contract = "1.20"
+version = "0.4.0"
+contract = "1.22"
 description = "The repository's state as a composer pill: branch, the three counts, ahead and behind"
-# 1.20 gates Server.RpcAsync behind server-write for installed plugins.
-capabilities = ["server-write"]
+# server-rpc (since 1.22) covers Server.RpcAsync, the only privileged call this half makes.
+capabilities = ["server-rpc"]
 entry = "init.js"

@@ -24,10 +24,14 @@ at, which ships because `files` lists `gui`. No second repository and no second 
 ## Installing and publishing
 
 The desktop half needs OpenCode 2.6 or later, the first release that loads a `plugin.toml` export; the API
-version it targets is the `contract` key of its `gui/plugin.toml`. A plugin installs in one step,
+version it targets is the `contract` key of its `gui/plugin.toml`. That key is a declaration, not a gate: an older
+app with the same major version still loads the half and logs one warning, and what breaks there is the call the
+app does not have. **A capability is a gate**: an app that does not know its name refuses the whole manifest, so
+the desktop half disappears. A half's README therefore names the oldest app that has every API it calls and knows
+every capability it declares. A plugin installs in one step,
 `opencode plugin add @rizal72/<name>`, the same on macOS, Windows and Linux. The desktop app then asks to
-enable the plugin, again after each update, listing where it comes from and the capabilities it requests: ours declare `server-write`,
-needed for `Server.RpcAsync`. No symlink and no profile folder are involved. The app loads GUI parts only from
+enable the plugin, again after each update, listing where it comes from and the capabilities it requests: ours declare
+`server-rpc` or `server-write`, needed for `Server.RpcAsync`. No symlink and no profile folder are involved. The app loads GUI parts only from
 the plugins of the global config (`~/.config/opencode/opencode.json` or `.jsonc`) and only from its local
 server, not from a remote one.
 
@@ -38,11 +42,8 @@ so a leftover symlink from the retired install route must be removed or it hides
 version. The symlink route itself is retired: it worked while the halves were local and unpublished, and the
 package now carries the folder.
 
-**The Electron halves are gone.** OpenCode 2.6 no longer loads them, and `gui.tsx`, `vite.config.ts`, `dist/`,
-`scripts/build-gui.mjs`, `scripts/hooks/` and the `createEffect`/`createKeyed` rule in `check-source` are
-deleted. `oc-plugin-updates` and `oc-ponytail-widget` are frozen as published: Electron-only, with no GUI half
-on 2.6. A change to a published `gui/` folder ships, so it needs a version bump; the six packages with a GUI
-half get a minor release for the move.
+`oc-plugin-updates` and `oc-ponytail-widget` are frozen as published: Electron-only, with no GUI half on 2.6. A
+change to a published `gui/` folder ships, so it needs a version bump.
 
 ## How Rune finds a plugin
 
@@ -59,10 +60,9 @@ directory can still be passed on the command line.
   directory option never asks, and the hot-reload option reloads on save. The two together are the dev loop.
 - **An installed plugin gets only the capabilities it declares.** From contract 1.20 a third-party plugin is
   default-deny: `capabilities = [...]` in `plugin.toml` lists the privileged APIs it may call, and the trust
-  prompt shows them. `Server.RpcAsync` needs `server-write`, so every half that calls its server half declares
-  it; a half that only reads with GET (`Server.RequestAsync`, tps-meter) needs none. A 1.19 host accepts the key
-  and ignores it (measured on oc-git: the plugin loaded and drew), so declaring it ahead of the host costs
-  nothing.
+  prompt shows them. `Server.RpcAsync` needs `server-rpc`, the narrow one, on a half that targets 1.22 or later, and
+  `server-write` on one that must also run on an older app; a half that only reads with GET
+  (`Server.RequestAsync`, tps-meter) needs none.
 
 ## Developing: the one under work live, the others installed
 
@@ -98,12 +98,14 @@ What is not ported is the workaround, not the intent: CSS strings, DOM measureme
 a hand-drawn ring. Rune has primitives for them (progress circle, popover, hover group), and where it gives
 the intent for free the code is shorter.
 
-**The logic is duplicated, because a Rune folder may import nothing outside itself.** A value both halves must
-agree on therefore lives twice, and changing one means changing the other: the budget's thresholds and wallet
-names (`budget.ts`), DeepSeek's peak windows and the `SIMULATE` switch (`peak.ts`), coffee's levels and their
-flags (`rpc.ts`). `SIMULATE` set on one half only makes the two disagree.
+**Shared logic lives inside `gui/`, and the other halves import it from there.** A Rune folder may import nothing
+outside itself, but nothing stops the terminal half from reading into it, and the app compiles a `.ts` module on
+load. So the file both halves need sits in the folder, once: `gui/budget.ts` and
+`gui/peak.ts` in oc-budget. It may import a type from outside, which is erased, and never a value;
+`scripts/check-source.mjs` fails on one. A half still on an older contract keeps its copy, and changing one means
+changing the other: coffee's levels and their flags, notify's modes and topic rule (both in `rpc.ts`).
 
-**The exception is a server method that does the work.** oc-models-pro's sort and grouping are too large to
+**The other way is a server method that does the work.** oc-models-pro's sort and grouping are too large to
 keep twice, so its server half answers `arranged` with the list already drawn in order, and the Rune half
 only renders it (`docs/oc-models-pro.md`, *Rune half*). It costs a server release; it is the better shape
 whenever the logic is more than a few constants.
@@ -112,16 +114,26 @@ whenever the logic is more than a few constants.
 
 - **`view.Memo` keys its own root.** A button that is a popover's anchor must sit one level below the memo's
   root, in a wrapper row, or its key is replaced and the popover finds nowhere to open.
+- **A memo's version starts with a value made once per load** (`born`). An update or a save swaps the plugin under an
+  open window, and signal counters start again from zero: a version equal to the old one can bring back the old
+  drawing, whose handlers the app refuses because they belong to the plugin it replaced. The button is there and a
+  click does nothing. Seen once on the budget, 2026-12-27, with the figure also stuck on an old value, which this
+  does not explain; leaving the session view and coming back cleared it. If it happens again, look for
+  `budget: read ok` in the plugin console before leaving the view: with it, the stale header is the app's.
 - **A popover has no frame.** Background, border, radius, shadow and width are part of what the plugin draws:
   a bare block shows over the page with nothing behind it.
-- **There is no interval timer, only a delay.** To keep an interval's cadence the next tick is armed *before*
-  the read starts; re-arming after the answer makes a slow or forced read push the tick back.
+- **A cadence is `setInterval`, not a delay that re-arms itself.** `setInterval` and `clearInterval` are in the
+  app's plugin types since OpenCode 2.6.0, so they raise no contract. `task.delay` is for a single wait: a retry, a
+  settle.
 - **A delay's callback must not cancel its own handle.** Re-arming from inside the callback with a helper that
   cancels the previous handle cancels the one that is running, which ends the callback: the poll then dies
   after its first tick and the figure goes stale without an error. Clear the variable first, then re-arm. The
   cost was a budget and a git pill frozen on their first reading.
 - **A guard held across an async read needs a deadline.** A read that never settles would otherwise stop the
   polling for good; the guard releases after twice the request's timeout.
+- **`opencode-desktop --plugin-index` is not a dry run.** It prints the list, but it also opens the whole app and
+  starts a background server, on the port the owner's own server uses, a separate `HOME` included. Never run it, nor
+  OpenCode Dev, while he is working.
 - **With Rune open, `check-sdk` reads Rune's own server**, a development version, and fails although the SDK
   matches the app.
 - **Rune's diff engine does not see untracked files**, so it cannot stand in for the poll that counts them.
@@ -132,13 +144,16 @@ whenever the logic is more than a few constants.
   switch then shows at once. It goes the day a signal exists.
 
 - **A new image per frame flickers.** `Images.FromSvg` decodes off the UI thread and the surface shows nothing
-  until it lands, so a chart redrawn on every hover or scroll blinks. Draw changing graphics with boxes.
+  until it lands, so a chart redrawn on every hover or scroll blinks. Draw changing graphics with `ui.canvas`.
 - **A plugin's own icon does not draw inside a `ui.virtualList` row**: there the name resolves against the app's set
   only, and an unknown name is a folder. The same `icons/<name>.svg` drew in the row pinned above the list and in
   a `ui.segmented`. Inside a virtual list, use an app icon or a text glyph (models-pro's star is `★`).
 - **The app's icon set is not the Electron catalogue**: `star`, `star-filled` and `credit-card` are names there and
   folders here. Take a name from a built-in Rune plugin, or ship an SVG.
-- **A plugin's own `.ts` file or a symlink to one is not loaded**: only `.js`, by `require("./name.js")`.
+- **Ask for a module with its extension.** The app also resolves a bare name; the extension is our convention, so
+  that `check-source` can tell a missing file. A `.ts` needs OpenCode 2.6.4, and a symlink is not loaded.
+- **`ui.canvas` shapes have no opacity, and a line has round caps unless told otherwise.** The alpha goes in the
+  colour: `Theme.Resolve(token)` answers `#RRGGBBAA`. A dashed line without `cap: "butt"` grows every dash by its width.
 - **`Date.toLocale*String` ignores the locale and `performance` does not exist.** `I18n.Date` and
   `I18n.Number` are the way, and they follow the interface language, not the system's.
 - **A `ui.surface` with no image still receives the pointer and the wheel**, in its own coordinates; the pointer
@@ -172,11 +187,11 @@ list first.
 | Workaround | Where | Goes when Rune has |
 |---|---|---|
 | Numbers and times in the interface language, not the system's | tps-meter | an API for the system locale: then both halves agree again |
-| `metrics.js` and the other duplicated logic (budget thresholds, peak windows, coffee levels) | every Rune half | a way to import a file outside the plugin folder, or to load `.ts` |
-| The chart as pinned boxes with an image-less surface | tps-meter | **it has one**: `ui.canvas`, since contract 1.22, not adopted yet. It would raise the half's `contract`, which is the oldest host it runs on |
+| Coffee's levels and flags, notify's modes and topic rule, each written twice | coffee, notify | **it has one**: a `.ts` inside `gui/`, since contract 1.22. A few lines each: only with another reason to release |
 | `Layout.ResizeSide` on every open | tps-meter | a panel `width` that takes |
 | Tooltip as plain `help` text | tps-meter | `help` with rich content, or a stable `ui.tooltip` |
 | Hover time without seconds, a long date on the axis | tps-meter | `I18n.Date` styles with seconds and numeric dates |
 | Rune's favourites and recents read from a copy of its locked database | models-pro | a `Models` API for the picker's favourites and recents |
 | The composer's model polled every second | budget, models-pro | a signal for the composer's model |
-| Reads armed as delays, never intervals | every Rune half | an interval timer |
+| Memos with no per-load value in their version | coffee, models-pro, notify | nothing to wait for: add `born` in their next release |
+| Reads armed as delays that re-arm themselves (`armTick`, `armPoll`) | coffee, models-pro | **it has one**: `setInterval`, in the types since OpenCode 2.6.0. Take it in their next release, never in one of its own: every update asks each user to approve the plugin again |

@@ -13,24 +13,19 @@ measurement are in `docs/sidebar.md`.
 
 ## Where it lives
 
-| file | half |
-|---|---|
-| `plugins/oc-budget/index.ts` | **server**: resolves credentials, reads the wallets, caches, registers the RPC |
-| `plugins/oc-budget/tui.tsx` | **TUI**: two slots and `/budget`, nothing else |
-| `plugins/oc-budget/gui/` | **desktop**: the Rune half (`plugin.toml`, `init.js`, icons): the figure in the session header and its popover over the same contract; the Electron `gui.tsx` is history (`docs/archive/gui-plugins.md`) |
-| `plugins/oc-budget/claude.ts` | the Claude subscription's reader: the `/usage` text, the CLI runner, the latch, the 60 second cache |
-| `plugins/oc-budget/rpc.ts` | the contract all three halves import |
-| `plugins/oc-budget/budget.ts` | the thresholds, `payingWallet`, `bindingWindow` and `windowPercent`, shared by both surfaces |
-| `plugins/oc-budget/peak.ts` | DeepSeek's two tariffs, shared by both surfaces; `--self-check` |
-
 The loader does **not** read `package.json` for a directory target: it looks for files named
 `server`/`index`, `tui`, `rpc` at the package root (`PackageModule.resolve`). Entries therefore stay at the
 root, and `exports` is what a published package resolves by name.
 
-## Two halves, one contract
+`budget.ts` and `peak.ts`, what the terminal and the desktop must agree on, sit in `gui/` because the desktop app
+loads nothing from outside that folder, while the terminal half can read into it. Each half keeps its own
+formatting of the figures. The rules of that folder, and what it needs from the app: `docs/rune-plugins.md`. The
+Electron half it replaced: `docs/archive/gui-plugins.md`.
+
+## Three halves, one contract
 
 The TUI cannot resolve a credential (there is no HTTP endpoint that returns a secret), and the server
-cannot render. So the server does the reading and the TUI the drawing, joined by RPC `budget.snapshot`
+cannot render. So the server does the reading and the two surfaces the drawing, joined by RPC `budget.snapshot`
 (`rpc.ts`).
 
 - Server: one collection at a time (`inFlight`), reused for 5 min; `force: true` bypasses the cache and
@@ -70,8 +65,7 @@ one). The snapshot's `cl` is the provider's account; `cx` maps each such model's
 `modelID`, which two models of different accounts can share) to the reading of its directory, one CLI read per
 distinct directory (spellings of one path are normalised first), through the same one-minute cache, started
 beside the provider's own read so the snapshot stays inside the clients' RPC timeout. Each surface picks
-`cx[model id] ?? cl` for the model it shows (`claudeFor`, mirrored in the desktop half), so the choice of
-account itself needs no read. Before this, the
+`cx[model id] ?? cl` for the model it shows (`claudeFor`), so the choice of account itself needs no read. Before this, the
 provider's account was shown whatever model was selected. The key is the id the picker reports as `modelID`:
 measured on both the terminal and the desktop app, which report the catalogue id. A client that reported the
 catalogue's `modelID` instead would make the two accounts indistinguishable, and the provider's reading would win.
@@ -101,7 +95,7 @@ for a window that is not the month. Its values are the two percents and the two 
 in parentheses. An absent or unreadable reset keeps the percent and omits `resetsAt`; the surfaces then print
 no countdown at all, rather than `now`, because the text did not say the window turned.
 
-The three money wallets carry **two forms, both in `WALLET_NAME` in `budget.ts`**: the sigla where a name *is*
+The three money wallets carry **two forms, both in `WALLET_NAME` in `gui/budget.ts`**: the sigla where a name *is*
 the row — `DS`, `OR`, `OC`, in the header figure and the footer — and the full name where there is a column to
 spare — `DeepSeek`, `OpenRouter`, `OpenCode`, in the popover and the sidebar block. Go stays short
 everywhere, because it heads its own block and carries the bars; so does Claude, for the same reason. `OC` is
@@ -145,7 +139,7 @@ line.
 
 The sidebar prints a bar for each of Go's three windows — `5h ████████████████████ 2%` — with `↻ 2h 30m` on the
 row below, left-aligned directly under the bar, and a `GO` heading whose colour is the window that stops the
-subscription first (`bindingWindow` in `budget.ts`). Each reset follows its own bar with no blank row: until
+subscription first (`bindingWindow` in `gui/budget.ts`). Each reset follows its own bar with no blank row: until
 2026-11-10 there was a row between every pair, three rows of air in a panel that had none to spare. The
 month has no bar of its own any more: it had one at the top of the block and it is one of the three, so the
 heading that carried it carries the alarm instead. The labels are muted, **each bar and percent is coloured
@@ -198,7 +192,7 @@ that page were read, the endpoint and the bundle, because the first answer was w
   only as the fallback for a machine with no console session, where its integer is all there is.
 
 One consequence, decided 2026-11-08: **a window whose status is `rate-limited` reads 100, whatever number it
-carried** (`windowPercent` in `budget.ts`). The console path already sets 100 by itself; the public endpoint
+carried** (`windowPercent` in `gui/budget.ts`). The console path already sets 100 by itself; the public endpoint
 rounds down and could name a stopped window at 99 or below, and a stopped window painted green while the
 report called it exhausted is the kind of disagreement a reader cannot resolve. The state is the reading, and
 it is the same reading for the colours, the header figure, the hover hint and the report's own bars.
@@ -323,7 +317,7 @@ It marks a **dual-tariff model**, not "native DeepSeek": the DeepSeek ids on Go 
 subscription pays. Zen never does — its DeepSeek price is flat at the peak figure, a constant and not a
 doubling.
 
-The windows, `isPeak`, `doubles` and `nextChange` live in `peak.ts`, one definition for both surfaces
+The windows, `isPeak`, `doubles` and `nextChange` live in `gui/peak.ts`, one definition for both surfaces
 (`--self-check`). What each surface does with the flag is its own business:
 
 - **terminal**: a red mdi trending-up glyph next to the amount and on the `GO` heading of the block. Since 2026-10-29 the
@@ -383,13 +377,6 @@ wallet details are the report's alone: OpenRouter's ceiling (`$3.15 of $10.00 (u
 `(debt …)`; the panel shows the balance. A spent window is red with a full bar — the word `exhausted` went
 when the string dialog did.
 
-## Desktop half
-
-The Electron desktop half and its popover are history: `gui.tsx`, `header-menu.tsx` and the Kobalte panel
-are recorded in `docs/archive/gui-plugins.md`. The desktop half that ships is the Psychoscript folder
-`plugins/oc-budget/gui/`, under `docs/rune-plugins.md`, drawing the same figure and the same popover over the
-server contract.
-
 ## No provider connected
 
 An account with no wallet is a state of its own: not an error, and not nothing. It is drawn, in the lowest
@@ -414,7 +401,7 @@ The words a failed read shows are the reader's, not the body's: a Go workspace w
 on this workspace`, because the console answers without meters exactly then, and `unexpected go status shape`
 described a JSON object to someone looking at their credit.
 
-**One decision, in `budget.ts`**: `connected(snapshot)` answers "does any wallet exist", and a wallet that
+**One decision, in `gui/budget.ts`**: `connected(snapshot)` answers "does any wallet exist", and a wallet that
 exists and whose read failed still counts — the fault is what must be seen, not an absence. Both halves
 read it, so the state cannot be recognised on one surface and missed on the other. It is covered by
 `budget.test.ts` (`npm run test`), which is the only part of this that needs no client, no credentials and
@@ -432,15 +419,6 @@ clients*), first paid for by `oc-plugin-updates`' switch.
 
 What it still cannot prove is a real account that has never connected anything: that one exists only on a
 machine that is not this one.
-
-
-`budget.ts` holds what both halves must agree on — the four thresholds, `payingWallet`,
-`bindingWindow` and `windowPercent` — and `peak.ts` the tariff; each half keeps its own formatting.
-
-## The header popover
-
-The Electron header popover built on Kobalte is history: see `docs/archive/gui-plugins.md`. The popover the
-plugin ships now is drawn by the Psychoscript half in `gui/`.
 
 ## Publication
 
@@ -486,7 +464,7 @@ logs `failed to encode response`. Neither appeared.
 | an extra field in the output against `additionalProperties: false` | **200 — the encoder drops undeclared properties before validating**, so this is not the class either |
 | the console token expiring | its expiry is 25 Nov, not that night |
 | a timeout | every call, failing or not, took ~1 s |
-| the DeepSeek peak window | that logic never reaches the server — it lives in `peak.ts`, shared by the terminal and the panel — and the first failure is at 02:24 local, not 08:00 |
+| the DeepSeek peak window | that logic never reaches the server — it lives in `gui/peak.ts`, shared by the terminal and the panel — and the first failure is at 02:24 local, not 08:00 |
 
 **What changed, without knowing the cause:**
 
@@ -516,9 +494,3 @@ recurs, the panel will name the failure instead of hiding it.
   and the next read names the real reset. A computed estimate was rejected — the calendar makes the monthly
   one a special case, and forty lines of arithmetic to shorten a five-minute gap is more than the gap is
   worth (2026-11-10, the 5h turn).
-
-## Measured 2026-10-16
-
-- Go usage: 71%, reset 26 Oct.
-- DeepSeek balance `$9.28`; OpenRouter `$3.22` of `$10.00` (used `$6.78`, month `$2.62`, regions
-  `global`); Zen `$12.84` on workspace `go`.

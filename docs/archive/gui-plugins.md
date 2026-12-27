@@ -32,7 +32,7 @@ Every app release, two questions — the first is a gate, the second a reading:
 |---|---|
 | one `icon` and one `label` per pill or row, `tone` on the icon only | the surface takes more than one icon — likelier than it sounds: icons are the first thing to grow |
 | the prebuilt CommonJS bundle, dynamic imports inlined | the app can load a second chunk |
-| the compiled `tui.js` in the published package (`docs/publishing.md`) | the packaged loader runs our TSX reactively — issue #39986 resolved inside OpenCode, the OpenTUI `include` route being closed unmerged (`docs/publishing.md`, *Two consequences of the push*) |
+| the compiled `tui.js` in the published package (`docs/publishing.md`) | the packaged loader runs our TSX reactively — issue #39986 resolved inside OpenCode, the OpenTUI `include` route being closed unmerged (`docs/publishing.md`, *What the push does*) |
 | a 2 s clock, and a 15 s guard on every call to the server | the host pushes a change event for what we watch |
 | the header's scrollbar offset measured, never written | the header and the rows share one grid |
 | a drag on a share-the-conversation panel, re-sent to `Layout.side.resize` on release | the host stores every panel's drag app-wide, declared width or not |
@@ -363,6 +363,10 @@ file is already open, never as a campaign.
   again (measured 2026-11-10). The app's persisted store also carries a `panelWidths` map, one entry per
   panel, which is where `Layout.side.resize` writes (read in the bundle): declaring `width` is what moves the
   panel onto that store.
+- **And a drag is not always written to that store.** After a manual resize of tps-meter's panel, which declared a
+  width, `panelWidths` still held the declared value (`{"oc-tps-meter:tps": 340}`, read in the app's
+  `drafts.sqlite`, `state`/`layout`, 2026-11-13): the drag lived only in that view. The half re-applied its width
+  at mount with `layout.side.resize("tps", …)`, which does write.
 - **An `undefined` in an RPC answer is an instant 500, and the widget vanishes.** The output schema is
   JSON: a key that is *present* with `undefined` is neither its declared type nor absent, so the whole
   answer is rejected after the handler ran — in the log a 500 with `http.span=1`, no request made, no work

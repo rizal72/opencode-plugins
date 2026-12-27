@@ -6,7 +6,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { bindingWindow, claudeFor, connected, payingWallet, windowPercent } from "./budget.ts"
+import { bindingWindow, claudeFor, connected, payingWallet, windowPercent } from "./gui/budget.ts"
 
 test("a snapshot with no wallet is an account with nothing connected", () => {
 	assert.equal(connected(null), false)

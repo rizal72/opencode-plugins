@@ -1,7 +1,6 @@
 // oc-git Rune half: a port of gui.tsx (Solid) to Rune's CommonJS.
 // Names, strings, tones, rows and the label are kept as they are there; only the drawing changes.
 const plugin = require("@opencode/plugin");
-const ui = require("@opencode/ui");
 
 // --- from gui.tsx: the poll's cadence ---
 const REFRESH_MS = 3000;
@@ -16,7 +15,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
 	// { server, directory, status }: what the last good read said, and where.
 	let state;
-	// The next tick, setInterval's rebuild.
+	// The poll's interval id.
 	let timer;
 	// The directory whose read is in flight: one guard per directory, so a stale completion cannot clear
 	// the flag of the read that is actually current (gui.tsx's `reading`).
@@ -40,17 +39,6 @@ module.exports = plugin.defineWindow((ctx) => {
 			json && json.output !== undefined ? json.output : json && json.data ? json.data.output : undefined;
 		if (output === null || typeof output !== "object") throw new Error("empty answer");
 		return output;
-	}
-
-	// setInterval's cadence: armed before the read starts, so a slow read never moves the next tick.
-	function armTick() {
-		if (timer) timer.cancel();
-		timer = task.delay(REFRESH_MS / 1000, () => {
-			// The handle that is running must not be cancelled by its own re-arm: that ends the callback.
-			timer = undefined;
-			armTick();
-			refresh();
-		});
 	}
 
 	function hide(directory) {
@@ -98,7 +86,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
 	// gui.tsx's createEffect: one poller for the session on screen, restarted when it changes.
 	function restart() {
-		if (timer) timer.cancel();
+		if (timer) clearInterval(timer);
 		timer = undefined;
 		const session = Sessions.Routed();
 		if (session == null || !session.directory || !session.serverId) {
@@ -107,10 +95,8 @@ module.exports = plugin.defineWindow((ctx) => {
 			return;
 		}
 		refresh();
-		armTick();
+		timer = setInterval(() => refresh(), REFRESH_MS);
 	}
-
-	const TONE_COLOR = { success: "status-success", warning: "status-warning", danger: "status-danger" };
 
 	// gui.tsx's show(): nothing when the state belongs to another directory or another server.
 	function viewFor(props) {
@@ -159,30 +145,12 @@ module.exports = plugin.defineWindow((ctx) => {
 		id: "git",
 		order: 10,
 		show: (props) => viewFor(props),
-		// Rune opens a menu only for a pill with renderMenu; the rows are the ones gui.tsx lists.
-		renderMenu(view, props) {
-			const current = viewFor(props);
-			if (current == null) return null;
-			// The host draws the frame only: the heading gui.tsx's menu carries is ours to draw.
-			const rows = [
-				ui.text(current.title, { key: "git-title", size: 12, tracking: -0.04, color: "text-muted", px: 8, py: 6 }),
-			];
-			for (const row of current.rows) {
-				const children = [];
-				if (row.icon) {
-					children.push(ui.icon(row.icon, { key: "icon", size: 14, color: TONE_COLOR[row.tone] || "icon-base" }));
-				}
-				children.push(ui.text(row.label, { key: "label", size: 13, tracking: -0.04, tabular: true, color: "text-muted" }));
-				rows.push(ui.row({ key: "git-" + row.id, h: 28, px: 8, gap: 8, align: "center" }, children));
-			}
-			return ui.col({ key: "git-menu", w: "full", gap: 2 }, rows);
-		},
 	});
 
 	Sessions.RoutedChanged.Connect(() => restart());
 
 	ctx.Disposing.Connect(() => {
-		if (timer) timer.cancel();
+		if (timer) clearInterval(timer);
 		timer = undefined;
 	});
 

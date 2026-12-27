@@ -174,7 +174,7 @@ Reported upstream on 2026-10-25, as a comment on the issue that already tracks i
 external TSX plugins in packaged CLI*, #39986 — with the published package as the case and the compiled
 entry as the workaround.
 
-## Two consequences of the push
+## What the push does
 
 `main` holds what a developer writes; the workflow turns it into a package on the way out.
 
@@ -189,6 +189,11 @@ entry as the workaround.
   `npm ci --dry-run`: the workflow's first step is a real `npm ci`, which stops dead on a lock that does
   not satisfy it — what an install run with `--legacy-peer-deps` leaves behind, since that flag prunes the
   peers the lock still names (measured 2026-10-30: the run failed 16 s in, after the push).
+- **Every test runs on Linux, and one failure stops every package.** The workflow tests the whole repository before it
+  publishes anything, so a plugin that is not published, or only runs on macOS, can block the others. A test that
+  passes here may lean on what every Mac has: a folder, a command. `oc-simulator` held up a release of
+  `oc-models-pro` that way, because it listed `/Applications` without asking whether it exists. Code that touches the
+  system says what is missing instead of throwing, and its test takes that answer as good.
 
 The condition for going back to shipping `.tsx` is that issue, and only that issue: the road its plan named
 first — an `include` option on OpenTUI's Solid transform, so the host compiles the folders whose path
@@ -299,8 +304,7 @@ nothing new.
 
 ## The workflow
 
-In place since 2026-10-24. The push happens from `main` only — the work branch and its rule are in
-`docs/github.md`, *Branches*. What is where, once per repository:
+In place since 2026-10-24. The push happens from `main` only. What is where, once per repository:
 
 1. `repository.url` in every published `package.json`, exactly `rizal72/opencode-plugins` — npm refuses
    to publish from a workflow when the two disagree.
@@ -328,8 +332,8 @@ and published to the transparency log, and the registry entry carrying `_npmUser
 trusted publisher's `oidcConfigId`. The run before it, with nothing to publish, was a green no-op — which
 is what every ordinary sync looks like.
 
-The one failure mode to know: a broken publish (wrong `repository`, a renamed workflow) fails **in the
-Actions tab** and nowhere else. Nothing alerts.
+The one failure mode to know: a red run publishes nothing, or only part of a batch, and it shows **in the
+Actions tab** and in GitHub's notification to the owner, never in the terminal that pushed.
 
 **After the push, nothing polls.** The workflow is the record, and the registry lags by minutes anyway:
 read `npm view --prefer-online @rizal72/<name> version` once, when the owner asks, or launch that single

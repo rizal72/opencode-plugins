@@ -6,8 +6,10 @@
 // `.tsx` is edited afterwards. `git status` cannot catch it: `plugins/*/tui.js` is ignored, which is how
 // four plugins stayed stale through a whole evening of edits (2026-10-27). Hence a check, not a rule.
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs"
-import { join, relative } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { Script } from "node:vm"
+import { parseSync, traverse } from "@babel/core"
+import presetTypeScript from "@babel/preset-typescript"
 
 const root = new URL("..", import.meta.url).pathname
 const plugins = join(root, "plugins")
@@ -27,10 +29,40 @@ console.log("check-source ok: no tui.js beside a tui.tsx")
 
 // Fails when a package's GUI half would not reach the app as written. The app loads `gui/` from the installed
 // package only through the `./gui-experimental` export, reads nothing but the manifest, scripts, locales and
-// icons, and shows the manifest's own version in its plugin list; the scripts are CommonJS, which no other check
-// here parses. Every miss below ships silently: the package installs and the desktop half is not there.
-const ALLOWED = /^(plugin\.toml|[^/]+\.js|[^/]+\/[^/]+\.js|locales\/[^/]+\.json|icons\/[^/]+\.svg)$/
+// icons, and shows the manifest's own version in its plugin list; the scripts are CommonJS or the `.ts` modules
+// they require, parsed here without running them. A script may ask at run time only for a file that sits in
+// `gui/`, named with its extension, or for the host's `@opencode/`: anything else breaks in the app. Every miss
+// below ships silently: the package installs and the desktop half is not there.
+const ALLOWED = /^(plugin\.toml|([^/]+\/)?[^/]+(\.js|(?<!\.d)\.ts)|locales\/[^/]+\.json|icons\/[^/]+\.svg)$/
 const problems = []
+// The specifiers a script still asks for once its types are erased; undefined for one computed at run time.
+const runtimeImports = (file) => {
+	const found = []
+	const ast = parseSync(readFileSync(file, "utf8"), {
+		filename: file,
+		babelrc: false,
+		configFile: false,
+		presets: [presetTypeScript],
+	})
+	traverse(ast, {
+		"ImportDeclaration|ExportNamedDeclaration|ExportAllDeclaration"({ node }) {
+			if (!node.source || node.importKind === "type" || node.exportKind === "type") return
+			const names = node.specifiers ?? []
+			if (names.length && names.every((name) => name.importKind === "type" || name.exportKind === "type")) return
+			found.push(node.source.value)
+		},
+		// The app compiles only the `type` form of `import x = require()`.
+		TSImportEqualsDeclaration({ node }) {
+			if (node.importKind !== "type") throw new Error("`import x = require()` is not supported by the app")
+		},
+		"CallExpression|ImportExpression"({ node }) {
+			const call = node.type === "ImportExpression" || node.callee.type === "Import" || node.callee.name === "require"
+			const source = node.source ?? node.arguments[0]
+			if (call) found.push(source?.type === "StringLiteral" ? source.value : undefined)
+		},
+	})
+	return found
+}
 const walk = (dir) =>
 	readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		// npm drops `.DS_Store`, and the app reads no dot file: neither can break what ships.
@@ -55,9 +87,19 @@ for (const name of readdirSync(plugins)) {
 		const rel = relative(gui, file)
 		if (lstatSync(file).isSymbolicLink()) problems.push(`${name}: gui/${rel} is a symlink`)
 		else if (!ALLOWED.test(rel)) problems.push(`${name}: gui/${rel} is a file the app never reads`)
-		else if (rel.endsWith(".js"))
+		else if (/\.[jt]s$/.test(rel))
 			try {
-				new Script("(function (exports, require, module) {" + readFileSync(file, "utf8") + "\n})", { filename: file })
+				if (rel.endsWith(".js"))
+					new Script("(function (exports, require, module) {" + readFileSync(file, "utf8") + "\n})", { filename: file })
+				for (const source of runtimeImports(file)) {
+					if (source?.startsWith("@opencode/")) continue
+					const target = source?.startsWith(".") && resolve(dirname(file), source)
+					if (!target) problems.push(`${name}: gui/${rel} asks at run time for ${source ?? "a computed name"}`)
+					else if (relative(gui, target).startsWith(".."))
+						problems.push(`${name}: gui/${rel} imports "${source}" from outside gui/ at run time`)
+					else if (!existsSync(target) || !lstatSync(target).isFile())
+						problems.push(`${name}: gui/${rel} imports "${source}", which is not a file (name the extension)`)
+				}
 			} catch (error) {
 				problems.push(`${name}: gui/${rel} does not parse: ${error.message}`)
 			}

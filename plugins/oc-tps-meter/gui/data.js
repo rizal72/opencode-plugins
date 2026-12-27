@@ -1,6 +1,6 @@
 // oc-tps-meter — the Rune client's data layer: reads a session's messages over an injected GET and keeps one
 // slim record per message, so a 600 KB history never sits in the client's 64 MB heap. The metric itself is
-// `metrics.js`, a port of the TypeScript the GUI half uses.
+// `metrics.js`.
 "use strict"
 
 const metrics = require("./metrics.js")

@@ -1,14 +1,12 @@
-// oc-tps-meter Rune half: a port of gui.tsx (Solid + CSS) to Rune's CommonJS and ui.*.
-// Names, thresholds, strings, geometry and refresh cadence are kept as they are there; only the drawing and
-// the data access change. The record is docs/oc-tps-meter.md, section "The Rune half".
+// oc-tps-meter desktop half: Rune's CommonJS and ui.*. The record is docs/oc-tps-meter.md, section
+// "The Rune half".
 const plugin = require("@opencode/plugin");
 const ui = require("@opencode/ui");
-// A Rune folder imports nothing outside itself: metrics.js is the port of ../metrics.ts, and
-// ../metrics.rune.test.ts pins the two to the same answers. data.js reads the messages over HTTP.
+// metrics.js is the measurement, data.js reads the messages over HTTP.
 const metrics = require("./metrics.js");
 const data = require("./data.js");
 
-// --- from gui.tsx: the cadences, the width, the drawing's height.
+// --- the cadences, the width, the drawing's height.
 const REFRESH_MS = 2000;
 const HEADER_REFRESH_MS = 5000;
 const PANEL_WIDTH = 360;
@@ -22,10 +20,10 @@ const TRUST_MS = 30000;
 const PAD = 12;
 const STEP_PX = metrics.STEP_PX;
 const BAR_PX = metrics.BAR_PX;
-// The "no value" mark of gui.tsx, kept out of the source as a literal.
+// The "no value" mark, kept out of the source as a literal.
 const DASH = "\u2014";
 
-// --- formatting, from gui.tsx.
+// --- formatting.
 function ttftParts(value) {
 	if (value === undefined) return undefined;
 	return value < 1000 ? [String(Math.round(value)), " ms"] : [(value / 1000).toFixed(1), " s"];
@@ -50,9 +48,11 @@ module.exports = plugin.defineWindow((ctx) => {
 	const Theme = ctx.GetService("Theme");
 	const I18n = ctx.GetService("I18n");
 	const changed = ctx.CreateSignal();
-	// Whole numbers wear the interface language's thousands separator (gui.tsx's toLocaleString, which the
-	// Rune engine does not localise). Fractions keep toFixed, as there. Inside the setup because the service
-	// belongs to this window.
+	// The host can keep a memoised drawing across a reload of the plugin, handlers included, and refuses the old
+	// ones: without this a new load that draws the same thing gets a dead button.
+	const born = Date.now();
+	// Whole numbers wear the interface language's thousands separator (the Rune engine does not localise
+	// toLocaleString). Fractions keep toFixed. Inside the setup because the service belongs to this window.
 	const num = (value) => I18n.Number(value);
 	function speed(value) {
 		return value >= 100 ? num(Math.round(value)) : value.toFixed(1);
@@ -133,8 +133,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	function chartLeft() {
 		return Math.max(0, S.vw - contentWidth());
 	}
-	// gui.tsx's settle(): follow the newest only when the window was already at the right end, and clamp an
-	// offset the content no longer has.
+	// Follow the newest only when the window was already at the right end, and clamp an offset the content no
+	// longer has.
 	function settle() {
 		const next = S.follow ? maxScroll() : Math.min(S.scrollLeft, maxScroll());
 		// The bar the pointer was over is no longer where it pointed.
@@ -142,7 +142,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		S.scrollLeft = next;
 	}
 
-	// --- the panel's read: gui.tsx's read(), one at a time, only the latest may write.
+	// --- the panel's read: one at a time, only the latest may write.
 	function readPanel(force) {
 		const session = Sessions.Routed();
 		if (session == null || !Server.IsLive()) return;
@@ -242,37 +242,19 @@ module.exports = plugin.defineWindow((ctx) => {
 			});
 	}
 
-	// setInterval's rebuild: the next tick is armed before the read starts, and the handle that is running
-	// is cleared first, or its own re-arm would cancel it and end the callback.
-	function loop(ms, fn) {
-		let timer;
-		function arm() {
-			if (timer) timer.cancel();
-			timer = task.delay(ms / 1000, () => {
-				timer = undefined;
-				arm();
-				fn();
-			});
-		}
-		arm();
-		return () => {
-			if (timer) timer.cancel();
-			timer = undefined;
-		};
-	}
-	const stopPanelLoop = loop(REFRESH_MS, () => {
+	const panelTimer = setInterval(() => {
 		if (!panelVisible()) return;
 		readPanel(false);
 		// A failure's age moves with the clock.
 		if (S.failure) changed.Fire();
-	});
-	const stopHeaderLoop = loop(HEADER_REFRESH_MS, () => {
+	}, REFRESH_MS);
+	const headerTimer = setInterval(() => {
 		// Always: while the panel is open it answers for the header, but its first read may still be on the
 		// way, and the figure must be current the moment the panel closes.
 		readHeader(false);
 		// The age in its hint moves with the clock.
 		if (S.header && S.header.failed) changed.Fire();
-	});
+	}, HEADER_REFRESH_MS);
 
 	function restart() {
 		const session = Sessions.Routed();
@@ -287,9 +269,8 @@ module.exports = plugin.defineWindow((ctx) => {
 		}
 	}
 
-	// gui.tsx applies the width once at mount. Here it is applied at once, then read back every 100 ms until it
-	// holds for two reads in a row, so a call the region ignored (its first ever showing) is repeated, and a
-	// drag made later is not fought.
+	// The width is applied at once, then read back every 100 ms until it holds for two reads in a row, so a call
+	// the region ignored (its first ever showing) is repeated, and a drag made later is not fought.
 	function fitWidth() {
 		if (widthTimer) widthTimer.cancel();
 		widthTimer = undefined;
@@ -317,7 +298,7 @@ module.exports = plugin.defineWindow((ctx) => {
 		widthTimer = task.delay(WIDTH_STEP_S, step);
 	}
 
-	// gui.tsx's toggleOf(): show the panel at its width, or hide it and leave the tab in the strip.
+	// Show the panel at its width, or hide it and leave the tab in the strip.
 	function toggle() {
 		const session = Sessions.Routed();
 		if (!session) return;
@@ -361,7 +342,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	function note(key, text) {
 		return ui.text(text, { key: key, size: 12, color: "text-faint", w: "full", pad: PAD });
 	}
-	// gui.tsx's Figures: the words stay faint, a figure is drawn bright.
+	// The words stay faint, a figure is drawn bright.
 	function figures(pieces) {
 		return pieces.map((piece) => (typeof piece === "string" ? piece : { text: piece.figure, weight: "semibold", color: "text-base" }));
 	}
@@ -376,16 +357,30 @@ module.exports = plugin.defineWindow((ctx) => {
 		if (truncated) pieces.push(" · truncated");
 		return pieces;
 	}
-	function dashes(prefix, y, width) {
-		const nodes = [];
-		for (let x = 0, k = 0; x < width; x += 6, k++) {
-			nodes.push(ui.box({ key: prefix + k, pin: { left: x, top: y }, w: 3, h: 1, fill: "text-base", opacity: 0.3 }));
-		}
-		return nodes;
+	// A canvas shape has no opacity of its own: it goes into the alpha of the theme's colour. One per drawing,
+	// so each pair is resolved once and not once per bar.
+	function inks() {
+		const held = new Map();
+		return (token, opacity) => {
+			const pair = token + " " + opacity;
+			let color = held.get(pair);
+			if (color === undefined) {
+				const hex = Theme.Resolve(token);
+				const alpha = Math.round(parseInt(hex.slice(7, 9), 16) * opacity);
+				color = hex.slice(0, 7) + alpha.toString(16).padStart(2, "0");
+				held.set(pair, color);
+			}
+			return color;
+		};
+	}
+	// Dashes of 3 px every 6 across the window, on the 1 px row below y. The line ends with its last dash, and
+	// the cap is butt: the host's default is round, which grows every dash by the width.
+	function dashedLine(y, width, color) {
+		return { kind: "line", from: [0, y + 0.5], to: [Math.ceil(width / 6) * 6 - 3, y + 0.5], width: 1, dash: [3, 3], cap: "butt", color: color };
 	}
 
-	// The drawing: bars as boxes pinned in a clipped box, two dashed lines, and an image-less surface on top
-	// that carries the pointer and the wheel. Only the bars in the window are built.
+	// The drawing: one canvas in a clipped box, carrying the bars, two dashed lines, the pointer and the wheel.
+	// Only the bars in the window are built.
 	function chartNode(summary) {
 		const steps = summary.steps;
 		const n = steps.length;
@@ -393,7 +388,9 @@ module.exports = plugin.defineWindow((ctx) => {
 		const vw = S.vw;
 		const left = S.scrollLeft;
 		const offset = chartLeft();
-		const nodes = [];
+		const shapes = [];
+		const ink = inks();
+		const rect = (x, y, height, color) => shapes.push({ kind: "rect", rect: [x, y, BAR_PX, height], fill: color });
 		const first = Math.max(0, Math.floor((left - offset) / STEP_PX));
 		const last = Math.min(n - 1, Math.ceil((left + vw - offset) / STEP_PX));
 		const over = overIndex();
@@ -403,58 +400,27 @@ module.exports = plugin.defineWindow((ctx) => {
 			const hovered = i === over;
 			if (step.tps === undefined) {
 				// An unmeasured step: a 2 px mark at the baseline, so the slot says a step happened.
-				nodes.push(ui.box({ key: "u" + i, pin: { left: x, bottom: 0 }, w: BAR_PX, h: 2, fill: "text-base", opacity: hovered ? 1 : 0.45 }));
+				rect(x, HEIGHT - 2, 2, ink("text-base", hovered ? 1 : 0.45));
 				continue;
 			}
 			const slow = metrics.isSlow(step.ttft);
 			const high = Math.min(HEIGHT, Math.max(1, (step.tps / scale) * HEIGHT));
 			// Red when that step waited too long for its first token: the colour carries the wait.
-			nodes.push(
-				ui.box({
-					key: "b" + i,
-					pin: { left: x, bottom: 0 },
-					w: BAR_PX,
-					h: high,
-					fill: slow ? "status-danger" : "text-base",
-					opacity: slow ? (hovered ? 1 : 0.55) : hovered ? 1 : i === n - 1 ? 0.9 : 0.45,
-				})
+			rect(
+				x,
+				HEIGHT - high,
+				high,
+				ink(slow ? "status-danger" : "text-base", slow ? (hovered ? 1 : 0.55) : hovered ? 1 : i === n - 1 ? 0.9 : 0.45)
 			);
 			// Cut at the top: a bright cap says the bar goes on.
-			if (step.tps > scale) nodes.push(ui.box({ key: "c" + i, pin: { left: x, top: 0 }, w: BAR_PX, h: 2, fill: "text-base" }));
+			if (step.tps > scale) rect(x, 0, 2, ink("text-base", 1));
 		}
 		if (summary.median !== undefined) {
 			const y = Math.max(0, HEIGHT - (summary.median / scale) * HEIGHT);
-			nodes.push.apply(nodes, dashes("m", y, vw));
+			shapes.push(dashedLine(y, vw, ink("text-base", 0.3)));
 		}
 		// The top of the drawing, whatever the data does: the edge a cut bar is cut against.
-		if (summary.scale) nodes.push.apply(nodes, dashes("t", 0, vw));
-		nodes.push(
-			ui.surface({
-				key: "pointer",
-				pin: { left: 0, top: 0, right: 0, bottom: 0 },
-				onPointerMove: (event) => {
-					const count = stepsOf().length;
-					if (count === 0) return;
-					const index = Math.max(0, Math.min(count - 1, Math.floor((event.x + S.scrollLeft - chartLeft()) / STEP_PX)));
-					if (index !== S.hovered) {
-						S.hovered = index;
-						changed.Fire();
-					}
-				},
-				onScroll: (event) => {
-					const delta = (event.dx || 0) + (event.shift ? event.dy || 0 : 0);
-					if (!delta) return;
-					const next = Math.max(0, Math.min(maxScroll(), S.scrollLeft - delta));
-					if (next === S.scrollLeft) return;
-					S.scrollLeft = next;
-					// Only a scroll the user made moves the latch (gui.tsx's followAfter).
-					S.follow = metrics.atRightEnd(next, contentWidth(), S.vw);
-					// The bar the pointer was over is no longer where it pointed.
-					S.hovered = undefined;
-					changed.Fire();
-				},
-			})
-		);
+		if (summary.scale) shapes.push(dashedLine(0, vw, ink("text-base", 0.3)));
 		return ui.box(
 			{
 				key: "chart",
@@ -468,7 +434,35 @@ module.exports = plugin.defineWindow((ctx) => {
 					}
 				},
 			},
-			nodes
+			[
+				ui.canvas({
+					key: "bars",
+					w: "full",
+					h: HEIGHT,
+					shapes: shapes,
+					onPointerMove: (event) => {
+						const count = stepsOf().length;
+						if (count === 0) return;
+						const index = Math.max(0, Math.min(count - 1, Math.floor((event.x + S.scrollLeft - chartLeft()) / STEP_PX)));
+						if (index !== S.hovered) {
+							S.hovered = index;
+							changed.Fire();
+						}
+					},
+					onScroll: (event) => {
+						const delta = (event.dx || 0) + (event.shift ? event.dy || 0 : 0);
+						if (!delta) return;
+						const next = Math.max(0, Math.min(maxScroll(), S.scrollLeft - delta));
+						if (next === S.scrollLeft) return;
+						S.scrollLeft = next;
+						// Only a scroll the user made moves the latch.
+						S.follow = metrics.atRightEnd(next, contentWidth(), S.vw);
+						// The bar the pointer was over is no longer where it pointed.
+						S.hovered = undefined;
+						changed.Fire();
+					},
+				}),
+			]
 		);
 	}
 
@@ -613,10 +607,9 @@ module.exports = plugin.defineWindow((ctx) => {
 		// The menu item below is the one launcher: the panel's own would list the plugin twice.
 		launcher: false,
 		width: PANEL_WIDTH,
-		// Each time the tab is shown the width is the plugin's again (gui.tsx applies it at mount), once, so
-		// a drag while it stays on screen is not fought.
+		// Each time the tab is shown the width is the plugin's again, once, so a drag while it stays on screen
+		// is not fought.
 		onFocus: () => {
-			// Each time the tab is shown the width is the plugin's again (gui.tsx applies it at mount).
 			fitWidth();
 			readPanel(true);
 		},
@@ -629,6 +622,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			const theme = Theme.Current();
 			const reading = S.reading;
 			const version = [
+				born,
 				changed.Version(),
 				width,
 				theme.id,
@@ -671,7 +665,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
 		const children = [ui.icon("speed-test", { key: "mark", size: 16, color: tone || "text-faint", hoverGroupColor: tone || "text-base" })];
 		if (!compact) {
-			// A slow step reddens the figure and the glyph, not the unit (gui.tsx's tpsh-slow).
+			// A slow step reddens the figure and the glyph, not the unit.
 			const ink = { size: 13, weight: "regular", tracking: -0.04, tabular: true, noWrap: true };
 			children.push(
 				ui.row({ key: "label", align: "center" }, [
@@ -709,7 +703,7 @@ module.exports = plugin.defineWindow((ctx) => {
 	ctx.AddSlot({
 		id: "tps",
 		at: "session.header",
-		// After the budget's (11) and the coffee cup's (13) neighbours: gui.tsx's order 12.
+		// Between the budget's (11) and the coffee cup's (13).
 		order: 12,
 		render: (view, props) => {
 			const session = Sessions.Routed();
@@ -719,6 +713,7 @@ module.exports = plugin.defineWindow((ctx) => {
 			const theme = Theme.Current();
 			const header = S.header;
 			const version = [
+				born,
 				compact,
 				panelVisible(),
 				theme.id,
@@ -758,8 +753,8 @@ module.exports = plugin.defineWindow((ctx) => {
 	ctx.Disposing.Connect(() => {
 		if (widthTimer) widthTimer.cancel();
 		widthTimer = undefined;
-		stopPanelLoop();
-		stopHeaderLoop();
+		clearInterval(panelTimer);
+		clearInterval(headerTimer);
 	});
 
 	restart();

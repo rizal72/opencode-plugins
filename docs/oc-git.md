@@ -18,9 +18,9 @@ the measurement are in `docs/sidebar.md`.
 
 ## Desktop half
 
-The Electron desktop pill (the label, its icons, the `Git.status` rows and the capsule's tone rule) is history:
-see `docs/archive/gui-plugins.md`. The desktop half that ships is the Psychoscript folder
-`plugins/oc-git/gui/`, under `docs/rune-plugins.md`, drawing the same pill over the same contract.
+`plugins/oc-git/gui/`, under `docs/rune-plugins.md`, draws the same figures as a pill over the same contract. The app
+draws the menu itself from the rows the pill returns, so there is no menu code of ours; that needs OpenCode 2.6.4 or
+later. The Electron pill it replaced: `docs/archive/gui-plugins.md`.
 
 ## Why ours
 

@@ -1,12 +1,21 @@
 // The metric, tested where it lives: no client, no window, no session. `node --test`. What it pins is the
 // difference the panel rests on: a measurable step against one that must be drawn as a gap.
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 
-import {
+// The package is `"type": "module"`, so Node reads a `.js` under `gui/` as ESM and a plain require fails. Rune's
+// loader takes CommonJS, so the file is compiled here the way that loader runs it; it imports nothing.
+const holder: { exports: any } = { exports: {} }
+new Function("module", "exports", readFileSync(new URL("./gui/metrics.js", import.meta.url), "utf8"))(
+	holder,
+	holder.exports,
+)
+const {
 	atRightEnd,
 	BAR_PX,
 	byModel,
+	closed,
 	followAfter,
 	isSlow,
 	MIN_SPAN_MS,
@@ -19,8 +28,9 @@ import {
 	stepOf,
 	summarise,
 	visibleRange,
-	type StepMessage,
-} from "./metrics.ts"
+} = holder.exports
+
+type StepMessage = { id?: string; type?: string; time?: any; tokens?: any; model?: any; content?: any }
 
 const message = (over: Partial<StepMessage> = {}): StepMessage => ({
 	id: "msg-1",
@@ -136,6 +146,33 @@ test("a non-finite instant is a gap, never a speed of zero", () => {
 	assert.equal(notANumber.ttft, undefined)
 })
 
+test("a message with no `time` is neither closed nor measured", () => {
+	const noTime: StepMessage = { id: "no-time", tokens: { output: 100, reasoning: 20 } }
+	assert.equal(closed(noTime), false)
+	assert.equal(stepOf(noTime).measured, false)
+})
+
+test("a mixed list: closed steps only, oldest first, and the last measured one is the newest", () => {
+	const summary = summarise([
+		message({ id: "a", time: { created: 3_000, firstToken: 3_400, streamed: 5_400, completed: 5_500 } }),
+		message({ id: "b", time: { created: 1_000, firstToken: 1_400, streamed: 3_400, completed: 3_500 } }),
+		message({ id: "c", time: { created: 2_000, firstToken: 2_400, streamed: 4_400, completed: 4_500 }, tokens: { output: 4, reasoning: 0 } }),
+		{ id: "open", time: { created: 9_000, firstToken: 9_400, streamed: 11_400 }, tokens: { output: 80, reasoning: 20 } },
+		{ id: "no-time", tokens: { output: 100, reasoning: 20 } },
+		message({
+			id: "reasoning-only",
+			time: { created: 1_500, streamed: 3_900, completed: 4_000 },
+			content: [{ type: "reasoning", time: { created: 1_900 } }, { type: "text", time: null }],
+		}),
+	])
+	assert.deepEqual(
+		summary.steps.map((step: any) => step.id),
+		["b", "reasoning-only", "c", "a"],
+	)
+	assert.equal(summary.measured, 3)
+	assert.equal(summary.last.id, "a")
+})
+
 test("cache hit is the read share of every input token", () => {
 	const summary = summarise([
 		message({ id: "a", tokens: { input: 100, output: 30, reasoning: 0, cache: { read: 300, write: 100 } } }),
@@ -158,7 +195,7 @@ test("totals sum every closed message, and the steps read oldest first whatever 
 		message({ id: "older", time: { created: 1_000, firstToken: 1_400, streamed: 3_400, completed: 3_500 } }),
 	])
 	assert.deepEqual(
-		summary.steps.map((step) => step.id),
+		summary.steps.map((step: any) => step.id),
 		["older", "newer"],
 	)
 	assert.equal(summary.totals.input, 200)
@@ -199,7 +236,7 @@ test("a step still streaming is not history: no bar, no last-step figure, no sha
 	}
 	const summary = summarise([message({ id: "closed" }), open])
 	assert.deepEqual(
-		summary.steps.map((step) => step.id),
+		summary.steps.map((step: any) => step.id),
 		["closed"],
 	)
 	assert.equal(summary.measured, 1)
@@ -232,6 +269,8 @@ test("the visible window is the steps the scroll position and the viewport cover
 	assert.deepEqual(visibleRange(10, 8, 0), { first: 2, last: 2 })
 	// No step at all is nothing in view.
 	assert.deepEqual(visibleRange(0, 0, 100), { first: 0, last: -1 })
+	assert.deepEqual(visibleRange(0, 500, 40), { first: 0, last: -1 })
+	assert.deepEqual(visibleRange(1, 0, 100), { first: 0, last: 0 })
 	assert.equal(STEP_PX, BAR_PX + 1)
 })
 
@@ -266,7 +305,7 @@ test("per model: measured steps only, busiest first, ties by name", () => {
 	const rows = byModel(steps)
 	// The unmeasured model has no row at all: the block speaks about speeds.
 	assert.deepEqual(
-		rows.map((row) => row.model),
+		rows.map((row: any) => row.model),
 		["opencode-go/deepseek-v4", "anthropic/opus"],
 	)
 	assert.equal(rows[0].steps, 3)
@@ -276,7 +315,7 @@ test("per model: measured steps only, busiest first, ties by name", () => {
 	// A tie on the count is broken by name.
 	const tie = byModel(summarise([at("g", 1_000, 200, slow), at("h", 2_000, 20, fast)]).steps)
 	assert.deepEqual(
-		tie.map((row) => row.model),
+		tie.map((row: any) => row.model),
 		["anthropic/opus", "opencode-go/deepseek-v4"],
 	)
 	assert.equal(byModel([]).length, 0)
@@ -292,7 +331,7 @@ test("a staged revert cuts the message it points at and everything newer, and sa
 	// The revert points at the user message: it and the answer after it are gone.
 	const cut = revertCut(list, "u2")
 	assert.deepEqual(
-		cut.messages.map((message) => message.id),
+		cut.messages.map((message: any) => message.id),
 		["u1", "a1"],
 	)
 	assert.equal(cut.found, true)
@@ -324,6 +363,7 @@ test("the scale is the peak, unless one step is more than twice the 95th percent
 	// One step three times the rest: the scale stops at twice the p95, and only that bar is cut.
 	const freak = [...Array.from({ length: 19 }, () => 100), 600]
 	assert.equal(scaleOf(freak), 200)
+	assert.equal(scaleOf([]), undefined)
 })
 
 test("only the user's own scroll moves the follow latch", () => {
@@ -336,6 +376,8 @@ test("only the user's own scroll moves the follow latch", () => {
 	assert.equal(followAfter(false, { user: false, ...at(600) }), false)
 	// A resize that lands at the right end is the same.
 	assert.equal(followAfter(false, { user: false, ...at(0) }), false)
+	// And it does not stop a window that was following.
+	assert.equal(followAfter(true, { user: false, ...at(100) }), true)
 })
 
 test("a wait is slow only above the threshold, and a missing wait never is", () => {

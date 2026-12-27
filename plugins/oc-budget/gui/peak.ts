@@ -1,11 +1,11 @@
-// oc-budget/peak.ts — DeepSeek's two tariffs, one definition for both surfaces.
+// oc-budget/gui/peak.ts — DeepSeek's two tariffs, one definition for both surfaces.
 //
 // The terminal draws the glyph next to a bar, the desktop puts it on a pill and on the rows of its
 // menu. What "peak" means is neither of their business: the windows are DeepSeek's, published as
 // "01:00-04:00 and 06:00-10:00 UTC, Monday through Friday, excluding Chinese public holidays"
 // (read 2026-10-27).
 //
-// Runnable standalone for its self-check: node plugins/oc-budget/peak.ts --self-check
+// Runnable standalone for its self-check: node plugins/oc-budget/gui/peak.ts --self-check
 
 /** Peak hours, in UTC. The arithmetic is DST-proof on purpose. A Chinese public holiday is not encoded,
  *  so it reads as peak — over-warning, which is the safe direction. */
@@ -65,7 +65,7 @@ export function doubles(model: { providerID?: string; modelID?: string } | undef
 	return false
 }
 
-// Self-check: node plugins/oc-budget/peak.ts --self-check
+// Self-check: node plugins/oc-budget/gui/peak.ts --self-check
 // Guarded: this module is also bundled into the desktop window, where `process` does not exist.
 if (typeof process !== "undefined" && process.argv?.[2] === "--self-check") {
 	const check = (ok: boolean, message: string) => {

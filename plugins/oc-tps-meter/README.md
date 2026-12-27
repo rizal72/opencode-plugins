@@ -29,10 +29,10 @@ Or follow `@latest`, which OpenCode updates by itself.
 
 ## Desktop
 
-`gui/` has the gauge in the header and the panel, `/tps` included. The chart is drawn with boxes,
+`gui/` has the gauge in the header and the panel, `/tps` included. The chart is drawn on a canvas,
 since a redrawn image flickers in Rune, and the hover hint is plain text. Numbers and dates follow the interface
 language, where the retired Electron half followed the system's. It installs in one step with the package:
-`opencode plugin add @rizal72/oc-tps-meter`. It needs the desktop app of OpenCode 2.6 or later, which asks once to enable it, and again
+`opencode plugin add @rizal72/oc-tps-meter`. It needs the desktop app of OpenCode 2.6.4 or later, which asks once to enable it, and again
 after each update of the package.
 
 ## What it leaves out
@@ -48,4 +48,4 @@ It reads the session's own messages through the app every two seconds while the 
 step between its first token and the end of the stream. Nothing is stored, nothing leaves the machine. The
 measurement, its thresholds and the traps behind it: [`docs/oc-tps-meter.md`](../../docs/oc-tps-meter.md).
 
-Requires OpenCode v2. TypeScript, no server half, no runtime dependencies.
+Requires OpenCode v2. JavaScript, no server half, no runtime dependencies.
