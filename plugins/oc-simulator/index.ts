@@ -247,9 +247,9 @@ export default Plugin.define({
 			press: then((input) => machine.press(input.button)),
 			rotate: then((input) => machine.rotate(input.orientation)),
 			screenshot: () =>
-				machine.screenshotFile().then(
-					(path) => ({ path, problem: null }),
-					(error: Error) => ({ path: null, problem: error.message }),
+				machine.copyScreenshot().then(
+					() => ({ problem: null }),
+					(error: Error) => ({ problem: error.message }),
 				),
 			agents: then(async (input) => {
 				if (input.stopped) machine.lease.stop()

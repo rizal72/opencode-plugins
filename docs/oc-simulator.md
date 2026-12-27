@@ -43,6 +43,8 @@ every prompt, and an agent can chain tap, wait and read in one call.
 
 - The screen is read as text because it costs an agent far less than a picture; a screenshot is for what text does
   not say: layout, colours, pictures.
+- **Copy screenshot** goes through the clipboard because no plugin call attaches a picture to a message, and a path in
+  the text is not a picture. It carries the file as well as the image, so the attachment keeps the device and the time as its name.
 - A label that matches two elements is an error that lists them: a guess would tap something else.
 - `type` sends keys only for unaccented letters, digits and spaces. A key code is a position that the device reads
   through its own layout, so on an Italian layout a typed `@` would be another character: any other text is added

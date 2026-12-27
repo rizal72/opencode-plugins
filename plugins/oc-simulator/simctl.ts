@@ -23,6 +23,20 @@ export const run = (file: string, args: string[], options: { env?: NodeJS.Proces
 		child.stdin?.end(options.input ?? "")
 	})
 
+const COPY = `function run([path]) {
+	ObjC.import("AppKit")
+	const item = $.NSPasteboardItem.alloc.init
+	const png = $.NSBitmapImageRep.imageRepWithContentsOfFile(path).representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $())
+	item.setStringForType($.NSURL.fileURLWithPath(path).absoluteString, "public.file-url")
+	item.setDataForType(png, "public.png")
+	const board = $.NSPasteboard.generalPasteboard
+	board.clearContents
+	if (!board.writeObjects($([item]))) throw new Error("the clipboard refused the picture")
+}`
+
+/** Both the file, which keeps its name where files are accepted, and the picture for the apps that take only that. */
+export const copyPicture = (path: string) => run("osascript", ["-l", "JavaScript", "-e", COPY, path], { timeout: 10_000 })
+
 /** The candidates in order: the caller's choice, the machine's, then whatever is in /Applications. */
 export function pickDeveloperDir(
 	candidates: readonly (string | undefined)[],

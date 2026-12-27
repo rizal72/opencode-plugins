@@ -79,9 +79,10 @@ export const SimulatorRpc = Rpc.define({
 			},
 			output: State,
 		},
+		/** Puts the screen on the clipboard of the machine the server runs on. */
 		screenshot: {
 			input: nothing,
-			output: { type: "object", properties: { path: nullable, problem: nullable }, required: ["path", "problem"], additionalProperties: false },
+			output: { type: "object", properties: { problem: nullable }, required: ["problem"], additionalProperties: false },
 		},
 		/** `stopped: true` takes the device from the agents, `false` gives it back. */
 		agents: {

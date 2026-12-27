@@ -115,10 +115,11 @@ module.exports = plugin.defineWindow((ctx) => {
 
 	async function screenshot() {
 		try {
-			const { path, problem } = await call("screenshot");
-			if (!path) throw new Error(problem || "no picture");
-			// A message that begins with a slash opens the command menu.
-			Composer.InsertText(`Screenshot: ${path} `);
+			const { problem } = await call("screenshot");
+			if (problem) throw new Error(problem);
+			// No plugin call attaches a picture to a message: the user's own paste does.
+			Composer.Focus();
+			Toast.Show({ title: "Screenshot copied", description: "Press ⌘V to add it to your message, or paste it anywhere." });
 		} catch (error) {
 			Toast.Show({ title: "Screenshot", description: message(error), variant: "error" });
 		}
@@ -191,7 +192,7 @@ module.exports = plugin.defineWindow((ctx) => {
 				? ui.row({ key: "foot", w: "full", px: PAD, py: 6, gap: 8, align: "center", justify: "center" }, [
 						button("home", "Home", act("press", { button: "home" })),
 						button("rotate", "Rotate", rotate),
-						button("shot", "Screenshot to chat", screenshot),
+						button("shot", "Copy screenshot", screenshot),
 					])
 				: null,
 		]);

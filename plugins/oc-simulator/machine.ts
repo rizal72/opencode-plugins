@@ -8,7 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises"
 import { button, Companion, delay, key, type HidEvent, type Point, touch } from "./companion.ts"
 import type { Snapshot } from "./rpc.ts"
 import { type Element, formatScreen, KEYS, parseScreen, type Screen, SHIFT, textKeys } from "./screen.ts"
-import { appleWindowOpen, boot, type Device, findDevice, launch, listDevices, simctl } from "./simctl.ts"
+import { appleWindowOpen, boot, copyPicture, type Device, findDevice, launch, listDevices, simctl } from "./simctl.ts"
 
 /** How long an agent keeps the device between two calls: the time a model takes to think. */
 const LEASE_MS = 45_000
@@ -404,11 +404,13 @@ export class Machine {
 		return (await this.connect()).screenshot(max)
 	}
 
-	async screenshotFile(): Promise<string> {
+	async copyScreenshot(): Promise<void> {
 		const image = await this.screenshot(4_000)
+		const device = await this.device()
 		this.folder ??= await mkdtemp(join(tmpdir(), "oc-simulator-"))
-		const path = join(this.folder, `simulator-${Date.now()}.jpg`)
+		const time = new Date().toTimeString().slice(0, 8).replaceAll(":", ".")
+		const path = join(this.folder, `${(device?.name ?? "Simulator").replaceAll("/", "-")} ${time}.jpg`)
 		await writeFile(path, image)
-		return path
+		await copyPicture(path)
 	}
 }

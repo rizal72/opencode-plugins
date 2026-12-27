@@ -44,7 +44,7 @@ Open the **Simulator** panel, choose a device and turn it on: no simulator windo
 
 - **Mouse and trackpad**: a click is a tap, a drag is a finger, and two fingers scroll, flick and turn pages.
 - **Keyboard**: click the screen, then type. The keys go through the layout set on the device.
-- **Home** and **Rotate**, and **Screenshot to chat**, which adds the picture's path to the message you are writing.
+- **Home** and **Rotate**, and **Copy screenshot**: press `⌘V` to add the picture to your message, or paste it in any app.
 - **Stop** appears while an agent is driving. It refuses every agent until you press **Let agents continue**; your own
   touches always work.
 
