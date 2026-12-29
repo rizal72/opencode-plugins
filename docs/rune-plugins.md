@@ -164,11 +164,6 @@ release; it is the better shape whenever the logic is more than a few constants.
   in `onFocus`: the region is shared, so a tab selected after another panel inherits that panel's width.
 - **A pointer or wheel handler that changes state must fire the signal**, and the memo's version must hold
   everything drawn, or the figure freezes; one that includes a value changing every frame redraws for nothing.
-- **Any update of a `session.header` slot makes a compact header flash expanded**: the app drops its remembered
-  fit when a header slot's version moves, draws everything with labels, measures, compacts again. Read in the
-  source and seen 2026-12-27 with the GitHub panel's chip, which rereads git every 4 s while the side region is
-  open: a flash every 4 s, gone with that plugin off. Ours can trigger it too, so a header slot redraws only when
-  what it shows changed. Upstream: anomalyco/opencode#76734.
 - **To rule out a plugin, switch it off in Settings -> Extensions -> Plugins.** Commenting its config line stops
   the server half, and a desktop half linked in the profile's `plugins/` keeps running; removing the link is not
   noticed by an open app either.
