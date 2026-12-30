@@ -1,11 +1,11 @@
 # DonSeTch — the record
 
-The escape hatch for pages that refuse an agent, and the reader `CORE.md` names for every page: 403s,
+The escape hatch for pages that refuse an agent, and the reader `CORE.md` falls back to in every harness: 403s,
 Cloudflare walls, JS-only shells, and the route for the agent's own research, which never runs as the owner.
 Its **CLI** is the path for the agent; the MCP server is optional, and the binary is kept current by
 **`oc-donsetch`**, our plugin, which checks the binary's update once a day.
 
-**Read its help before using it, once per session.** Its flags and fallbacks change with every update: a default
+**Read its help before using it, unless its output is still in the context**: a compact drops it, and a subagent never had it. Its flags and fallbacks change with every update: a default
 `fetch` can open a browser window of its own when a page walls, and `donsetch fetch --help` says how to stop it. Here it is stopped twice: `browser.tier = "off"` in the toml, and `--tier2 off` in the `CORE.md` rule, because the toml can be reset by an update and a browser that opens takes the owner's focus.
 This record keeps what stays true (what it is, where the binary lives, how it is updated, the toml trap) and
 leaves the behaviour to the help.
@@ -116,11 +116,24 @@ is read again — a cost one fetch does not earn. Turning the entry on brings th
 file is watched, so the running session picks the change up without a reload and without a restart, and
 its tools arrive on the next step. The owner's `/mcps` panel does the same.
 
-**The reader for anything that matters.** Measured 2026-11-16, `status.deepseek.com`: `webfetch` returned 19
-characters, `donsetch fetch` 680 with the real uptime figures; on a docs page 15.8 KB paged by `offset`
-against 178 KB handed over whole. A page that needs JavaScript comes back a shell and says nothing, and a
-wall comes back as content, so `CORE.md`, *Seeing a page*, sends every page to donsetch, a login to `browse`,
-and never to `curl` or `wget`.
+**Which reader.** OpenCode replaced its `webfetch` tool, which converted to markdown, with Code Mode's `fetch()`,
+which hands over the raw reply; the `webfetch` permission still gates it. Measured 2026-12-30, in characters:
+
+| page | `fetch()` | `donsetch fetch` |
+|---|---|---|
+| `opencode.ai/docs/permissions/`, asked as markdown | 12,689, clean markdown | 10,710 |
+| MDN, `Window/fetch` | 183,296 of HTML | 6,204 |
+| a GitHub release page | 192,156 of HTML | 9,907 |
+| `status.deepseek.com` | 224,923 of HTML | 566, with the uptime figures |
+| `reddit.com/r/rust/` | status 200, an empty shell | the listing |
+
+So `fetch()` takes documentation, APIs and raw files, where a script also filters the reply, and donsetch takes
+ordinary pages. "Try `fetch()`, change on failure" was rejected: a shell answers 200, so the failure looks like
+a success, and the sign to act on is a reply that comes back as HTML.
+
+Claude Code's `WebFetch` is another tool: a second model reads the page and usually returns an answer, not the
+text. It is allowed there and `scout` tries it first. That is why `CORE.md` lets each harness name its reader
+and keeps donsetch as the fallback: `advisor` there has `WebFetch` and no shell, so it cannot run donsetch.
 
 Measured 2026-10-21: the first prompt of a clean session carries **4,084 characters less** with the
 server off than with it on, about 931 tokens at the gateway's ratio. The four tool signatures and the
