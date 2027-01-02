@@ -51,11 +51,11 @@ To rewrite history on purpose — a secret in a commit, a file that must disappe
 
 ## Reports
 
-Issues are **on**, with one form and no blank ones: `.github/ISSUE_TEMPLATE/bug.yml` asks for the opencode
+Issues have one form and no blank ones: `.github/ISSUE_TEMPLATE/bug.yml` asks for the opencode
 version, the plugin and its version, how it was installed, the platform, and the error line. The "how it was
 installed" question is the one that would have diagnosed the TUI load bug in one read instead of three days.
 
-Pull requests stay **off** for now, and the reason changed with the repository: the tree is the source again,
+Pull requests stay **off**, and the reason changed with the repository: the tree is the source again,
 so a patch *could* be merged — but `main` publishes on push, so merging a pull request would publish it. That
 is a decision about the release path, not about kindness, and until publishing is attached to a tag instead
 of a branch, a patch arriving in an issue is applied by hand.
@@ -70,9 +70,8 @@ npm page is a link to the repository. `homepage` stays out: one link, not two.
 
 ## Automating the reports
 
-Nothing is automated yet, and that is deliberate: the first issues are worth reading by hand, because a
-week of them says what the form should ask and what a workflow should check. The machinery is one command
-away when that changes.
+Reading the first issues by hand before automating is deliberate: a week of them says what the form should
+ask and what a workflow should check. The machinery is one command away when that changes.
 
 `opencode run` is the whole of it. The download page links it as *Git integration*, but the target is the
 **CI** section of `/cli/commands`, and it describes an agent inside a pipeline, not a bridge between
@@ -107,10 +106,9 @@ preference and takes the first one `opencode models` still lists, rather than a 
 or "the first free one", which is alphabetical and would pick the weakest.
 
 The order is by **role**, not by name: first the one that triages best on this machine, then the one that
-writes best, then the rest, with a small model as the floor. Written down on 2026-10-28, when the list held
-eight: `deepseek-v4.1-flash-free`, `glm-5.3-flash-free`, `mimo-v2.6-flash-free`, then `beam-free` and
-`flint-40b-free`. A model that leaves costs the **quality** of a triage and never the triage: the loop takes
-the next one that exists.
+writes best, then the rest, with a small model as the floor. The list belongs in the
+workflow that uses it, not here. A model that leaves costs the **quality** of a triage and never the triage:
+the loop takes the next one that exists.
 
 Knowing when the head of that list is gone needs a check, not memory. A weekly `schedule` job can run
 `opencode models` on the runner and open one issue, commenting inside it when it already exists, so it

@@ -5,11 +5,11 @@ credentials instead of a file of ours. The operative summary is the README's plu
 record.
 
 Config: none of its own. The only thing to configure is its line in `~/.config/opencode/opencode.jsonc` — a
-package name now that it is published, a path while working on the checkout — and the credentials, which live
+package name when installed from npm, a path when run from a checkout — and the credentials, which live
 in OpenCode's integration store (`opencode auth login`).
 
-Its sidebar block reaches the top with `prepend`, like the other three of ours; the mechanism and the
-measurement are in `docs/sidebar.md`.
+Its sidebar block reaches the top with `prepend`; the mechanism and the measurement are in
+`docs/sidebar.md`.
 
 ## Where it lives
 
@@ -108,7 +108,7 @@ answers `302` to `/console/models` and `v2/docs/zen` is a `404` (measured 2026-1
 documentation calls the figure *prepaid credits that cover the whole workspace*. The word survives as this
 record's own name for the wallet, and in the vendor's identifiers — the `opencode-zen` provider and
 `OPENCODE_ZEN_API_KEY` — which is why `zen` stays the key everywhere in the code and in this document. The
-full name was `OC credits` and is now `OpenCode`.
+full name is the `long` entry of `WALLET_NAME` in `gui/budget.ts`.
 
 **A wallet with no connection never reaches the window.** The server leaves it out of the snapshot
 rather than filling it with an error, so the sidebar's block, the wallet sections of `/budget` and the
@@ -434,8 +434,8 @@ the subscription first. Before it, no version was recorded here.
 
 - **OpenRouter per-model posture shield**: ported from pi-budget, **removed 2026-10-29**. On pi it marked
   the routing of a pinned model; here the only datum is the account-level `allowed_data_regions` from
-  `/key`, which is a policy this account has never set — so the glyph could never appear, in either half.
-  The field, the helper and the glyph are gone. If it is ever wanted, it has to be built on how OpenCode
+  `/key`: a policy of the account, not the routing of a model, and empty on an account that never set one, so
+  the glyph had nothing to show, in either half. The field, the helper and the glyph are gone. If it is ever wanted, it has to be built on how OpenCode
   exposes routing, not on this field.
 - **The transient panel** (`setWidget`, self-clearing) has no equivalent worth having here: the sidebar
   is persistent and holds the same detail.

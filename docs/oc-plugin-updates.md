@@ -4,7 +4,7 @@
 OpenCode (Rune) `Plugins.CheckUpdatesAsync` and `Plugins.UpdateAsync` are reserved to built-in plugins (api.md,
 *Capability* and the trust notes), so a Rune half could not do the one thing this plugin exists for. No Rune half is
 written; the package is frozen as published, Electron-only, so it has no GUI half on 2.6; its terminal half stays
-as it is, it carries a deprecation notice on npm, and the owner no longer loads it. What follows is the record of
+as it is, it carries a deprecation notice on npm. What follows is the record of
 what it did and why.
 
 The pill that says which installed plugins have a newer version, and the click that updates them. It exists
@@ -18,8 +18,8 @@ service restarts, and nothing surfaced it.
 a range or a Git branch, is checked at startup and every 24 hours, installed and reloaded in place, so it
 never reaches the pill; a bare name, a tag, a Git tag and an exact version still stay put and still need
 it. One job is worth the plugin on its own: a newer version that fails to load leaves the previous one
-running, silently, and the pill is the only thing that says the package is behind. Our config now lets
-its three third-party plugins follow upstream, and this pill is what is left to report anything that
+running, silently, and the pill is the only thing that says the package is behind. Our config lets
+its third-party plugins follow upstream, and this pill is what is left to report anything that
 does not (measured 2026-11-23 on OpenCode 2.4.0: a changed spec in `opencode.jsonc` appears in
 `opencode plugin list` with no restart).
 

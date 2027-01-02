@@ -49,7 +49,7 @@ Measured while choosing, on the recording this picture came from, 1200 px wide, 
 | 15 fps, lossless | 25,2 MB |
 | 15 fps, lossy, q75 | 7,9 MB |
 | 10 fps, lossy, q75 | 6,1 MB |
-| **10 fps, lossy, q60** (in use) | **4,9 MB** |
+| **10 fps, lossy, q60** (chosen) | **4,9 MB** |
 | 5 fps, lossy, q75 | 3,6 MB |
 | 3 fps, lossy, q80 | 3,4 MB |
 

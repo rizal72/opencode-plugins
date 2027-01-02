@@ -107,7 +107,7 @@ The cup's colour is a Solid **signal** filled by a read, not a local variable: t
 the server now, so the badge repaints from a poll every two seconds — short on purpose, because a cup
 that lights two seconds late lies while you watch it.
 
-**Position**: `oc-coffee` is listed **first** in the `plugins` array, so the badge opens the
+**Position**: listed **first** in the `plugins` array, the badge opens the
 footer row — `󰛊 display  󰅐 GO 71%  … 409.9K/1.0M (41%)`. In the middle, between the wallet and the
 context, it reads as if it belonged to either; last would land it after the key hints.
 

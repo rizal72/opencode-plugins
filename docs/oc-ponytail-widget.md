@@ -1,6 +1,6 @@
 # oc-ponytail-widget — the record
 
-**Status: not maintained.** The owner no longer uses ponytail, so nothing here is exercised any more. It keeps
+**Status: not maintained.** Nothing here is exercised any more. It keeps
 working on the terminal; the package is frozen as published for the retired Electron app, with no GUI half on
 2.6 and none planned. No notice on npm: it harms nobody who still uses it.
 
@@ -25,7 +25,7 @@ reasoning that a widget shipping on its own must not claim a level nobody set; t
 does. What that paragraph could not see was a machine with no package at all, and it is not the same case:
 that one is now read from the host, and *Installed or not* is the rule.
 
-Config: the plugin path in `~/.config/opencode/opencode.jsonc`, listed **after `oc-coffee`** so the
+Config: the plugin path in `~/.config/opencode/opencode.jsonc`; listed **after `oc-coffee`**, the
 glyph lands to its right. Nothing in `cli.json`: no built-in needs switching off.
 
 ## Why it is ours

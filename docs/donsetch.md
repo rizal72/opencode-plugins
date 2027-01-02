@@ -69,14 +69,14 @@ executing a binary from the plugin, which is more code to own and review than on
 
 ## On disk — the inventory
 
-| path | size | what | removable? |
-|---|---|---|---|
-| `/opt/homebrew/lib/node_modules/donsetch/` | 53 MB | the npm package; the real binary is `binaries/donsetch` | only after `npm un -g donsetch` |
-| `/opt/homebrew/bin/donsetch` | — | npm **shim** (JavaScript, needs `node`): what the plugin finds on PATH and what the CLI runs | with the package; the shim works, the plugin also accepts the real binary via `DONSETCH_BINARY` |
-| `~/.config/opencode/opencode.jsonc` | — | two lines: the plugin in `plugins`, and the optional `mcp.servers.donsetch` entry | both |
-| `~/Library/Application Support/donsetch` | 4 KB | `donsetch.toml`, the only settings file the tool reads, plus cookies, cooldowns, search state | with the tool |
-| `$XDG_CACHE_HOME/oc-donsetch/last-check`, else `~/.cache/oc-donsetch/last-check` | 10 B | the date of the last update check, so it happens once a day | harmless; recreates itself |
-| `~/.pi/agent/npm/node_modules/donsetch` | 53 MB | Pi's own copy, which Pi's extension manager updates | Pi's business |
+| path | what | removable? |
+|---|---|---|
+| `/opt/homebrew/lib/node_modules/donsetch/` | the npm package; the real binary is `binaries/donsetch` | only after `npm un -g donsetch` |
+| `/opt/homebrew/bin/donsetch` | npm **shim** (JavaScript, needs `node`): what the plugin finds on PATH and what the CLI runs | with the package; the shim works, the plugin also accepts the real binary via `DONSETCH_BINARY` |
+| `~/.config/opencode/opencode.jsonc` | two lines: the plugin in `plugins`, and the optional `mcp.servers.donsetch` entry | both |
+| `~/Library/Application Support/donsetch` | `donsetch.toml`, the only settings file the tool reads, plus cookies, cooldowns, search state | with the tool |
+| `$XDG_CACHE_HOME/oc-donsetch/last-check`, else `~/.cache/oc-donsetch/last-check` | the date of the last update check, so it happens once a day | harmless; recreates itself |
+| `~/.pi/agent/npm/node_modules/donsetch` | Pi's own copy, which Pi's extension manager updates | Pi's business |
 
 Nothing else: the `launchd` agent that used to run the updates, its plist and its `/tmp` logs are gone.
 
@@ -132,8 +132,8 @@ ordinary pages. "Try `fetch()`, change on failure" was rejected: a shell answers
 a success, and the sign to act on is a reply that comes back as HTML.
 
 Claude Code's `WebFetch` is another tool: a second model reads the page and usually returns an answer, not the
-text. It is allowed there and `scout` tries it first. That is why `CORE.md` lets each harness name its reader
-and keeps donsetch as the fallback: `advisor` there has `WebFetch` and no shell, so it cannot run donsetch.
+text. That is why `CORE.md` lets each harness name its reader
+and keeps donsetch as the fallback: an agent that has `WebFetch` and no shell cannot run donsetch.
 
 Measured 2026-10-21: the first prompt of a clean session carries **4,084 characters less** with the
 server off than with it on, about 931 tokens at the gateway's ratio. The four tool signatures and the
@@ -174,7 +174,7 @@ stale binary reached nothing.
 key kills the update as surely as it kills a fetch, while the probe the plugin ran to decide the binary
 was alive (`--version`) exits 0 over the same file. The stamp moved to today, the binary stayed a major
 version behind, and no line anywhere said so — found on 2026-11-12, 5.1.2 stuck while 5.2.1 had been out
-since 9 November. The probe reads `--version`'s stderr now and logs the config error instead of discarding
+since 9 November. The probe reads `--version`'s stderr and logs the config error instead of discarding
 it.
 
 The binary keeps `rollback`, `status` and `doctor` for the manual cases; `donsetch update` remains the

@@ -93,7 +93,7 @@ session, and a session with more than 2,000 messages loses the oldest end of its
 
 | decision | why | cost |
 |---|---|---|
-| no live rate | needs `session.step.*` and `text.delta` subscriptions, a 60 s ring of samples and a learned characters-per-token factor: about half the plugin, for a number that moves while the model thinks | none today; `firstToken`/`streamed` are the measured figures |
+| no live rate | needs `session.step.*` and `text.delta` subscriptions, a 60 s ring of samples and a learned characters-per-token factor: about half the plugin, for a number that moves while the model thinks | `firstToken`/`streamed` are the measured figures |
 | no subagents | a subagent runs in a **child session** with its own id, so its steps are not in the routed session's messages at all | a tree means one extra listing plus one read per child |
 | no cost figure | the session header already shows the session's cost, and under Go it is `$0` | nothing stored for it: the field was summed and never drawn, so it is not kept at all |
 | no quota, no usage | that is [`oc-budget`](oc-budget.md)'s, and it is the only part that needs a credential and the network | zero network calls |

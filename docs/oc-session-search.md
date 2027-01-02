@@ -1,6 +1,6 @@
 # oc-session-search
 
-**Status: in use; published as `@rizal72/oc-session-search`.**
+**Status: published as `@rizal72/oc-session-search`.**
 
 The `session_search` tool: keyword search over every past OpenCode session, so "we discussed this
 already" can be answered instead of guessed. Ported from `pi-session-search` (Pi).

@@ -13,7 +13,8 @@ $2.18 spent
 — plus the one thing that block leaves out: **the window the percent is a percent of**
 (`41% used of 1.0M`). The operative summary is in the README's plugin table; this is the record.
 
-Config: a **disable directive** in `~/.config/opencode/cli.json`:
+It needs a **disable directive** in `~/.config/opencode/cli.json` (the built-in is one render, so it can only
+be replaced or switched off, and switching it off costs nothing we do not redraw):
 
 ```jsonc
 "plugins": ["-opencode.sidebar.context"]

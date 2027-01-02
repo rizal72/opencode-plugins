@@ -62,8 +62,7 @@ So a plugin that draws in the sidebar or on a pill has nowhere to be until a ses
 fresh sits on its own start screen, and those two surfaces are not there. In the terminal that means until a
 message has been sent (measured 2026-10-30: the line appeared with the first prompt, never before). The
 footer is the opposite case — it is on the start screen too, which is why `home.footer` and
-`home.footer.status` exist — and a plugin that has to be visible earlier uses one of those; none of ours
-does today.
+`home.footer.status` exist — and a plugin that has to be visible earlier uses one of those.
 
 ## Child processes
 

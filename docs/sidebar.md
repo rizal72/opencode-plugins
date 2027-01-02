@@ -32,14 +32,14 @@ one that removes what was there.
 
 ## Ours
 
-`oc-context`, `oc-git`, `oc-budget` and `oc-plugin-updates` **prepend** to `sidebar.content`, so they sit
-above the built-in MCP and todo blocks. The built-ins keep the order they have among themselves — that is
-the host's, not ours. The four of ours keep the order they are enabled in.
+A plugin that `prepend`s to `sidebar.content` sits above the built-in MCP and todo blocks. The built-ins
+keep the order they have among themselves — that is the host's, not ours. The plugins that prepend keep the
+order they are enabled in.
 
 ## The built-in context block
 
-`opencode.sidebar.context` is a built-in plugin, switched off in `~/.config/opencode/cli.json` with
-`-opencode.sidebar.context`, and redrawn by `oc-context`. The whole of it is **one render** — a box of
+`opencode.sidebar.context` is a built-in plugin that `oc-context` redraws, so the built-in has to be switched
+off in `~/.config/opencode/cli.json` with `-opencode.sidebar.context`. The whole of it is **one render** — a box of
 four lines with no slot inside it — so a line cannot be added to it from outside: it can only be replaced
 or switched off. Its contribution to `sidebar.content` is that block and nothing else, so switching it
 off costs nothing we do not redraw.

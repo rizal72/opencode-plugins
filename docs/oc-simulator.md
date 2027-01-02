@@ -3,9 +3,7 @@
 The iOS Simulator in a side panel of the desktop app, and the tools that let an agent drive it. The user and the
 agents look at the same device: the user can touch it, watch an agent use it, and stop that agent.
 
-**State: finished, local, on trial.** After a day of tuning on their own gestures, the user found the scrolling
-right. It is used for a while before deciding whether to publish it. Until then its source and its README
-are on GitHub, and the root README lists it as not yet published.
+What is left to check before it is published: `docs/plans/oc-simulator.md`.
 
 ## Goal and limits
 
@@ -108,7 +106,7 @@ would stay on unseen. Going back costs a boot.
 - **`xcode-select` may point at the Command Line Tools**, which have no simulator. The path is searched for and
   passed to each child as `DEVELOPER_DIR`; the machine's setting is never changed. Without it `idb_companion`
   refuses to start.
-- **The package name is what keeps it unpublished.** The release workflow publishes every `@rizal72/*` package npm
+- **An unscoped package name keeps a plugin unpublished.** The release workflow publishes every `@rizal72/*` package npm
   does not have, on a push to `main`. An unscoped name is skipped; a scoped one marked `private` would make
   `npm publish` fail and stop the run for the others.
 - **The panel's code is not checked by `npm run check` beyond its syntax.** Type-checking `gui/init.js` against the
@@ -170,18 +168,7 @@ would stay on unseen. Going back costs a boot.
   found wrong in the tools is in *Traps*.
 - Stop refused every tool call until the user let the agents continue.
 
-## To verify
-
-1. The same touches with Apple's Device Hub open.
-2. The wait after `launch` has no test of its own: it was tried on the device only.
-3. A side by side with the simulator pane of Claude's desktop app: same device, same gesture, one pane at a time.
-
-## Before publishing
-
-1. The scoped name, and `private` removed: *Traps* says why both keep it unpublished today.
-2. The npm mark in its row of the root README, and a decision on telling the author of the plugin compared above.
-
 ## Left out
 
-Until the trial says they are needed: picking an element in the panel to send it to the chat, two devices side by
+Added only when use shows they are needed: picking an element in the panel to send it to the chat, two devices side by
 side, erase with a confirmation, app logs, Android.

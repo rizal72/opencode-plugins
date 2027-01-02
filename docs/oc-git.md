@@ -63,8 +63,8 @@ badges: `<git glyph> +n ±n ?n` — no branch, no ahead/behind — and it appear
 is non-zero**, so a clean repository shows nothing at all.
 
 Two reasons. The footer already prints the branch, so repeating it there would be noise. And the case this
-line exists for is the narrow screen: on a phone the sidebar is off (`session.sidebar: auto`) and the whole
-block is invisible, so the line is the only git signal left — its absence meaning "nothing to commit" is the
+line exists for is the narrow screen, where `session.sidebar: auto` hides the sidebar: the whole block goes
+with it, and the line is the only git signal left — its absence meaning "nothing to commit" is the
 message. The sidebar keeps its full block, ahead/behind included.
 
 Order comes from plugin load order, so `oc-git` contributes before `oc-budget`, and that reads correctly: git
@@ -92,7 +92,7 @@ as a last-resort fallback.
 
 ## Config
 
-Path in `~/.config/opencode/opencode.jsonc`, listed **after `oc-context`** so the block follows it in the
+Path in `~/.config/opencode/opencode.jsonc`; listed **after `oc-context`**, the block follows it in the
 sidebar. Nothing in `cli.json`: no built-in needs switching off — `sidebar.content` accepts `append`, so the
 block sits beside the existing ones.
 

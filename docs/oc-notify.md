@@ -1,19 +1,19 @@
 # oc-notify
 
-**Status: published.** `@rizal72/oc-notify` on npm, so the README's npm column says so; a server half and a
+`@rizal72/oc-notify` on npm, so the README's npm column says so; a server half and a
 settings page in the desktop app. No terminal half, on purpose.
 
 A notification on the phone when a turn ends while you are not at the Mac, so a task started from the
 mobile can be abandoned and picked up when it is over. The Apple Watch shows it as a mirrored
 notification, with the phone's screen off and no watch app.
 
-## The channel today: ntfy
+## The channel: ntfy
 
 iOS delivers a web push only to a site installed in the home screen — a service worker, a VAPID pair and a
 user gesture for the permission — and `new Notification()` has no supported path in Safari or in a webview.
 The desktop app's browser pane cannot push either: the host ships `sw.js` and `site.webmanifest` and nothing
 in it references `pushManager` or `showNotification`. An external relay with its own APNs credentials is the
-only route to the lock screen, and ntfy.sh is that relay here.
+only route to the lock screen; ntfy is that relay, and its address is the `server` setting.
 
 A self-hosted ntfy needs `upstream-base-url: https://ntfy.sh` to reach iOS at all; without it the app polls
 and the notification arrives hours late. That is the whole reason a self-hosted instance looks broken.
@@ -134,13 +134,15 @@ So what can break here, and is repaired by an update rather than by an old name 
 Config: `~/.config/opencode/oc-notify.json`, read at every turn end and on every `rpc` call and never cached — an
 edit applies at the next turn, with no restart.
 
-| key | default | meaning |
-|---|---|---|
-| `topic` | — | the ntfy topic; absent or outside `[-_A-Za-z0-9]{1,64}`, the plugin is silent |
-| `mode` | `always` | `always`, `away`, `off` |
-| `awayAfter` | `5` | minutes of no input that count as away |
-| `includeTitle` | `false` | send the session's title |
-| `server` | `https://ntfy.sh` | a self-hosted relay |
+The defaults are in `index.ts`: `shown()` for the settings, `send()` for the relay's address.
+
+| key | meaning |
+|---|---|
+| `topic` | the ntfy topic; absent or outside `[-_A-Za-z0-9]{1,64}`, the plugin is silent |
+| `mode` | `always`, `away`, `off` |
+| `awayAfter` | minutes of no input that count as away |
+| `includeTitle` | send the session's title |
+| `server` | the relay's address, for a self-hosted one |
 
 The body is `finished HH:MM · <agent>`; the title is the session's, or `OpenCode`. No file is no channel. A
 file that does not parse keeps the last settings that parsed and appends `— config error` to the body: the
@@ -207,8 +209,8 @@ and nowhere else — never in this repository, never in a log.
 ## The page
 
 `gui/` is the settings page, under the rules of `docs/rune-plugins.md`, which also says why the modes and the topic
-rule live in it. The Electron page it replaced: `docs/archive/gui-plugins.md`. The `/push`
-command in the terminal, on the same `rpc`, is still missing; nothing in the server half changes when it arrives.
+rule live in it. The Electron page it replaced: `docs/archive/gui-plugins.md`. A `/push`
+command in the terminal would use the same `rpc`, with no change in the server half.
 
 **The typed fields are the host's, not signals.** Rune's `ui.field` takes an `Editor` from
 `ctx.CreateEditor`; its text, selection, composition and undo live in the host, so the page does not keep a

@@ -309,7 +309,7 @@ In place since 2026-10-24. The push happens from `main` only. What is where, onc
 1. `repository.url` in every published `package.json`, exactly `rizal72/opencode-plugins` — npm refuses
    to publish from a workflow when the two disagree.
 2. `.github/workflows/publish.yml`: on a push to `main` and on `workflow_dispatch`, `id-token: write`,
-   `contents: write` (the release step makes a tag), Node 24, then `npm ci`, `check:ci`, the TUI build and
+   `contents: write` (the release step makes a tag), then `npm ci`, `check:ci`, the TUI build and
    the manifest rewrite before the publish loop, and the release after it.
 3. A trusted publisher per package on npmjs.com (user `rizal72`, repository `opencode-plugins`, workflow
    `publish.yml`, **`npm publish` allowed** — `npm stage publish` is always allowed and is not a switch).
@@ -372,7 +372,7 @@ so a red gate on a PR is worth reading before it is believed.
 
 Ownership of the listing is claimed in **HOL Guard**, the catalog's owner dashboard, signing in with the GitHub
 account that owns the repository. The claim is **per repository, not per package** — one verification covers
-all of them, which is why the dashboard reads `1 verified` beside six packages. The dashboard is the owner's
+all of them, which is why the dashboard reads `1 verified` beside the packages. The dashboard is the owner's
 alone: an agent reaches it only through the browser the owner is already signed in to, and reads — it has no
 button to press there.
 

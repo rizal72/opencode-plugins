@@ -4,7 +4,7 @@
 intelligence and the Go credit in columns — and switches the model in the session. Open items, all
 decided against for now, are at the foot of this file.
 
-The same table is a side panel in the desktop app, OpenCode (Rune), opened with `⌘⇧L` (see *Rune half*).
+The same table is a side panel in the desktop app, OpenCode (Rune); see *Rune half*.
 
 Port of Pi's `pi-model-pro`. Command `/models-pro` (plugin `plugins/oc-models-pro/`), beside the native
 `/models`: the native picker is untouched — there is no `remove` in either registry, and shadowing

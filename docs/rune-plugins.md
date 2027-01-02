@@ -44,7 +44,7 @@ so a leftover symlink from the retired install route must be removed or it hides
 version. The symlink route itself is retired: it worked while the halves were local and unpublished, and the
 package now carries the folder.
 
-`oc-plugin-updates` and `oc-ponytail-widget` are frozen as published: Electron-only, with no GUI half on 2.6. A
+A frozen package keeps its Electron half and has no GUI half; its own page says so. A
 change to a published `gui/` folder ships, so it needs a version bump.
 
 ## How Rune finds a plugin
