@@ -33,14 +33,19 @@ patch devices, only send, clear and hook.
 
 Those routes ship and validate (`PUT /api/experimental/push/device/<id>` takes `callbackURL`, `expiresAt`,
 `publicKey`, `platform`, `name` and an optional level), but **the iOS app does not call them**: measured
-2026-12-07 on 2.4.5 and again 2026-12-18 on 2.6.1, with the app in daily use for a month, `devices` is empty and
-the app asks only for the companion plugin (`POST /api/rpc/mobile-notifications/pair`). An empty `devices` list
-therefore means "no phone registered a device", never "the app is not paired": the app pairs with a session
-cookie and sends a per-prompt callback, which is a different mechanism, and the mobile browser is the web UI on
-that cookie, not a push device. The Android app does register: its parity doc says its notification page
-controls the phone through the push API and has no plugin rows. The iOS source on the app repo's dev branch
-(`anomalyco/opencode-mobile`) still shows a "Notify Plugin" row and no push registration; the store listing's
-release notes say nothing either way.
+2026-12-07 on 2.4.5, again 2026-12-18 on 2.6.1, and again 2027-01-01 on 2.7.0, with the app in daily use for a
+month, `devices` is empty and the app asks only for the companion plugin
+(`POST /api/rpc/mobile-notifications/pair`). An empty `devices` list therefore means "no phone registered a
+device", never "the app is not paired": the app pairs with a session cookie and sends a per-prompt callback,
+which is a different mechanism, and the mobile browser is the web UI on that cookie, not a push device. The
+Android app does register: its parity doc says its notification page controls the phone through the push API
+and has no plugin rows. The iOS source on the app repo's dev branch (`anomalyco/opencode-mobile`) still shows a
+"Notify Plugin" row and no push registration. Draft pull request #529 on that repo (opened 2026-12-31 by an
+Anomaly member, branch `ios/native-push`) moves iOS to the same built-in API Android uses; it is unmerged,
+behind `dev`, and waits for the real-iPhone checklist in its description. The App Store listing is 1.0.3
+(released 2026-12-15) while TestFlight builds cut `ios/v*` releases from `dev` twice a day; the App Store
+release branch `release/app-store-1.0.4` was cut on 2026-12-31 before that pull request, so no App Store build
+carries the change yet.
 
 The companion (`opencode-mobile-notifications`) has not moved since its 0.1.2 and its repository is gone. It
 never reads `/api/experimental/push` and carries no logic that removes itself when a device registers. Its
